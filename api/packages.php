@@ -25,6 +25,16 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+set_error_handler(function($errno, $errstr, $errfile, $errline) {
+    if (!(error_reporting() & $errno)) {
+        return false;
+    }
+    throw new \ErrorException($errstr, 0, $errno, $errfile, $errline);
+});
+
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+
+try {
 require_once __DIR__ . '/database.php';
 require_once __DIR__ . '/activity_logger.php';
 
@@ -87,7 +97,12 @@ function resolveDoctorForPackage($connection1, $assignedDoctorName = '', $packag
     // 3. Fallback: ONLY if assignedDoctorName was completely empty
     // (Never override an assigned doctor name with Satish Pawar if assignedDoctorName was set!)
     if (!$docRow && empty($assignedDoctorName)) {
-        $res = mysqli_query($connection1, "SELECT * FROM doctors WHERE status = 'Active' ORDER BY id ASC LIMIT 1");
+        $allowWhere = '';
+        $allowChk = @mysqli_query($connection1, "SHOW COLUMNS FROM doctors LIKE 'allow_consultations'");
+        if ($allowChk && mysqli_num_rows($allowChk) > 0) {
+            $allowWhere = " AND allow_consultations = 1";
+        }
+        $res = mysqli_query($connection1, "SELECT * FROM doctors WHERE status = 'Active'" . $allowWhere . " ORDER BY id ASC LIMIT 1");
         if ($res) {
             $docRow = mysqli_fetch_assoc($res);
         }
@@ -836,7 +851,12 @@ if ($requestMethod === 'POST') {
             }
         }
         if (!$docRow) {
-            $fActive = mysqli_query($connection1, "SELECT id, full_name FROM doctors WHERE status = 'Active' ORDER BY id ASC LIMIT 1");
+            $allowWhere2 = '';
+            $allowChk2 = @mysqli_query($connection1, "SHOW COLUMNS FROM doctors LIKE 'allow_consultations'");
+            if ($allowChk2 && mysqli_num_rows($allowChk2) > 0) {
+                $allowWhere2 = " AND allow_consultations = 1";
+            }
+            $fActive = mysqli_query($connection1, "SELECT id, full_name FROM doctors WHERE status = 'Active'" . $allowWhere2 . " ORDER BY id ASC LIMIT 1");
             if ($fActive && $aRow = mysqli_fetch_assoc($fActive)) {
                 $doctorDbId = (int)$aRow['id'];
             }
@@ -972,4 +992,32 @@ if ($requestMethod === 'POST') {
 
 if (!defined('IN_TEST_RUNNER')) {
     sendJsonResponse(false, 'Invalid request method or action.', [], 400);
+}
+
+} catch (mysqli_sql_exception $e) {
+    if (!headers_sent()) {
+        header('Content-Type: application/json; charset=utf-8');
+        http_response_code(500);
+    }
+    echo json_encode([
+        'success' => false,
+        'message' => 'Database error: ' . $e->getMessage(),
+        'error_type' => 'mysqli_sql_exception',
+        'error_code' => $e->getCode(),
+        'sqlstate' => method_exists($e, 'getSqlState') ? $e->getSqlState() : null,
+        'error_details' => $e->getMessage()
+    ], JSON_UNESCAPED_UNICODE);
+} catch (Throwable $e) {
+    if (!headers_sent()) {
+        header('Content-Type: application/json; charset=utf-8');
+        http_response_code(500);
+    }
+    echo json_encode([
+        'success' => false,
+        'message' => 'Server error: ' . $e->getMessage(),
+        'error_type' => get_class($e),
+        'error_code' => $e->getCode(),
+        'sqlstate' => null,
+        'error_details' => $e->getMessage()
+    ], JSON_UNESCAPED_UNICODE);
 }

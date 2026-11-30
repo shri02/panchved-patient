@@ -14,6 +14,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit;
 }
 
+set_error_handler(function($errno, $errstr, $errfile, $errline) {
+    if (!(error_reporting() & $errno)) {
+        return false;
+    }
+    throw new \ErrorException($errstr, 0, $errno, $errfile, $errline);
+});
+
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+
+try {
 require_once __DIR__ . '/database.php';
 
 // Doctor Schedule & Availability Mapping (in minutes from midnight)
@@ -38,7 +48,13 @@ $doctorSchedules = [
     ]
 ];
 
-$query = "SELECT id, doctorid, full_name, expertise, area, years_of_experience, status FROM doctors WHERE status = 'Active' ORDER BY id ASC";
+$hasAllowCol = false;
+$allowChk = @mysqli_query($connection1, "SHOW COLUMNS FROM doctors LIKE 'allow_consultations'");
+if ($allowChk && mysqli_num_rows($allowChk) > 0) {
+    $hasAllowCol = true;
+}
+$allowWhere = $hasAllowCol ? " AND allow_consultations = 1" : "";
+$query = "SELECT id, doctorid, full_name, expertise, area, years_of_experience, status FROM doctors WHERE status = 'Active'" . $allowWhere . " ORDER BY id ASC";
 $result = mysqli_query($connection1, $query);
 $doctors = [];
 
@@ -108,3 +124,30 @@ echo json_encode([
     'count' => count($doctors),
     'doctors' => $doctors
 ]);
+} catch (mysqli_sql_exception $e) {
+    if (!headers_sent()) {
+        header('Content-Type: application/json; charset=utf-8');
+        http_response_code(500);
+    }
+    echo json_encode([
+        'success' => false,
+        'message' => 'Database error: ' . $e->getMessage(),
+        'error_type' => 'mysqli_sql_exception',
+        'error_code' => $e->getCode(),
+        'sqlstate' => method_exists($e, 'getSqlState') ? $e->getSqlState() : null,
+        'error_details' => $e->getMessage()
+    ], JSON_UNESCAPED_UNICODE);
+} catch (Throwable $e) {
+    if (!headers_sent()) {
+        header('Content-Type: application/json; charset=utf-8');
+        http_response_code(500);
+    }
+    echo json_encode([
+        'success' => false,
+        'message' => 'Server error: ' . $e->getMessage(),
+        'error_type' => get_class($e),
+        'error_code' => $e->getCode(),
+        'sqlstate' => null,
+        'error_details' => $e->getMessage()
+    ], JSON_UNESCAPED_UNICODE);
+}
