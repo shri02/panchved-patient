@@ -933,12 +933,12 @@ document.addEventListener("DOMContentLoaded", () => {
   if (dobInput) {
     dobInput.addEventListener("input", (e) => {
       let val = e.target.value.replace(/\D/g, "");
-      if (val.length > 6) val = val.substring(0, 6);
+      if (val.length > 8) val = val.substring(0, 8);
 
       let formatted = "";
       if (val.length > 0) formatted += val.substring(0, 2);
       if (val.length > 2) formatted += "/" + val.substring(2, 4);
-      if (val.length > 4) formatted += "/" + val.substring(4, 6);
+      if (val.length > 4) formatted += "/" + val.substring(4, 8);
 
       dobInput.value = formatted;
       updateCalculatedAgeUI(formatted);
@@ -973,9 +973,8 @@ document.addEventListener("DOMContentLoaded", () => {
         const year = parts[0];
         const month = parts[1];
         const day = parts[2];
-        const shortYear = year.slice(-2);
         if (dobInput) {
-          dobInput.value = `${day}/${month}/${shortYear}`;
+          dobInput.value = `${day}/${month}/${year}`;
           updateCalculatedAgeUI(dobInput.value);
         }
       }
@@ -1345,23 +1344,32 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       if (!dob) {
-        showToast("Please enter your Date of Birth (dd/mm/yy).", true);
+        showToast("Please enter your Date of Birth (dd/mm/yyyy).", true);
         dobInput?.focus();
         return;
       }
 
-      // Check if Date of Birth is in the future
-      const dobMatch = dob.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
-      if (dobMatch) {
+      // Enforce 4-digit year and check if Date of Birth is valid and not in the future
+      const dobMatch = dob.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (!dobMatch) {
+        showToast("Please enter a valid Date of Birth (dd/mm/yyyy).", true);
+        dobInput?.focus();
+        return;
+      }
+      {
         const d = parseInt(dobMatch[1], 10);
         const m = parseInt(dobMatch[2], 10);
-        let y = parseInt(dobMatch[3], 10);
-        if (dobMatch[3].length === 2) {
-          const currentYear = new Date().getFullYear();
-          const currentShort = currentYear % 100;
-          y = y > currentShort ? 1900 + y : 2000 + y;
-        }
+        const y = parseInt(dobMatch[3], 10);
         const enteredDate = new Date(y, m - 1, d);
+        if (
+          enteredDate.getFullYear() !== y ||
+          enteredDate.getMonth() !== m - 1 ||
+          enteredDate.getDate() !== d
+        ) {
+          showToast("Please enter a valid Date of Birth (dd/mm/yyyy).", true);
+          dobInput?.focus();
+          return;
+        }
         const now = new Date();
         now.setHours(23, 59, 59, 999);
         if (enteredDate > now) {
