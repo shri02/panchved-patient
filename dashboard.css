@@ -1945,6 +1945,11 @@ body {
   .dashboard-sidebar {
     transform: translateX(-100%);
     box-shadow: var(--dropdown-shadow);
+    padding-top: 78px;
+  }
+
+  .sidebar-brand-header {
+    display: none;
   }
 
   .dashboard-sidebar.open {
