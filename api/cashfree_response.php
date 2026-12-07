@@ -259,9 +259,10 @@ if ($isSuccess && isset($connection1) && $connection1) {
             $pkgDbId = is_numeric($itemId) ? intval($itemId) : 0;
 
             // Resolve authoritative package_id, package_name, and assigned doctors from packages table
-            $pkgLookupSql = "SELECT id, package_name, assigned_doctor, assigned_doctor_2, assigned_doctor_one, assign_doctor_two FROM packages WHERE (id = ? AND ? > 0) OR package_name = ? LIMIT 1";
+            $lookupPkgName = trim(preg_replace('/^Package\s+/i', '', $cleanPkgName));
+            $pkgLookupSql = "SELECT id, package_name, assigned_doctor, assigned_doctor_2, assigned_doctor_one, assign_doctor_two FROM packages WHERE (id = ? AND ? > 0) OR package_name = ? OR package_name = ? LIMIT 1";
             if ($pkgLStmt = @mysqli_prepare($connection1, $pkgLookupSql)) {
-                @mysqli_stmt_bind_param($pkgLStmt, "iis", $pkgDbId, $pkgDbId, $cleanPkgName);
+                @mysqli_stmt_bind_param($pkgLStmt, "iiss", $pkgDbId, $pkgDbId, $cleanPkgName, $lookupPkgName);
                 @mysqli_stmt_execute($pkgLStmt);
                 $pkgLRes = @mysqli_stmt_get_result($pkgLStmt);
                 if ($pkgLRow = @mysqli_fetch_assoc($pkgLRes)) {
