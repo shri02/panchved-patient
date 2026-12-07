@@ -434,11 +434,21 @@ function getMyBookedPackagesForPatient($connection1, $patient, $phone = '', $pat
         return [];
     }
 
-    // 1. Fetch strictly from `patient_packages` table (actual packages booked by patient)
-    // INNER JOIN with active packages so only valid packages appear
-    $ppSql = "SELECT p.*, pp.id AS patient_package_id, pp.booking_id, pp.booking_date, pp.doctor_name AS booked_doctor_name, pp.status AS booking_status, pp.created_at AS booked_created_at
+    // 1. Fetch from `patient_packages` table (actual packages booked by patient)
+    // LEFT JOIN with packages so bookings still appear even if package_name had a 'Package ' prefix or package_id = 0
+    $ppSql = "SELECT p.*, pp.id AS patient_package_id, pp.booking_id, pp.booking_date, pp.package_name AS booked_package_name, pp.price AS booked_price, pp.doctor_name AS booked_doctor_name, pp.status AS booking_status, pp.created_at AS booked_created_at
               FROM patient_packages pp
-              INNER JOIN packages p ON (p.id = pp.package_id OR p.package_name = pp.package_name COLLATE utf8mb4_unicode_ci)
+              LEFT JOIN packages p ON (
+                  (pp.package_id > 0 AND p.id = pp.package_id)
+                  OR p.package_name = pp.package_name COLLATE utf8mb4_unicode_ci
+                  OR p.package_name = (
+                      CASE
+                          WHEN pp.package_name LIKE 'Package: %' THEN TRIM(SUBSTRING(pp.package_name, 10))
+                          WHEN pp.package_name LIKE 'Package %' THEN TRIM(SUBSTRING(pp.package_name, 9))
+                          ELSE pp.package_name
+                      END
+                  ) COLLATE utf8mb4_unicode_ci
+              )
               WHERE ((pp.patient_id > 0 AND pp.patient_id = ?) OR (pp.patient_phone != '' AND (pp.patient_phone = ? OR pp.patient_phone = ?)))
                 AND pp.status != 'Cancelled'
               ORDER BY pp.id DESC";
@@ -448,8 +458,20 @@ function getMyBookedPackagesForPatient($connection1, $patient, $phone = '', $pat
         mysqli_stmt_execute($stmt);
         $res = mysqli_stmt_get_result($stmt);
         while ($row = mysqli_fetch_assoc($res)) {
-            $pkgName = cleanPackageName($row['package_name']);
+            $rawPkgTitle = !empty($row['package_name']) ? $row['package_name'] : ($row['booked_package_name'] ?? '');
+            $rawPkgTitle = trim((string)preg_replace('/^Package[:\s]+/i', '', (string)$rawPkgTitle));
+            $pkgName = cleanPackageName($rawPkgTitle);
             if (empty($pkgName)) continue;
+
+            if (empty($row['package_name'])) {
+                $row['package_name'] = $pkgName;
+            }
+            if (empty($row['price']) && !empty($row['booked_price'])) {
+                $row['price'] = $row['booked_price'];
+            }
+            if (empty($row['assigned_doctor']) && !empty($row['booked_doctor_name']) && $row['booked_doctor_name'] !== '0') {
+                $row['assigned_doctor'] = $row['booked_doctor_name'];
+            }
 
             $formatted = formatPackageRecord($row, $connection1);
             $formatted['booking_id'] = !empty($row['booking_id']) ? $row['booking_id'] : ('#PKG' . str_pad($row['patient_package_id'] ?? $row['id'], 5, '0', STR_PAD_LEFT));
@@ -457,7 +479,9 @@ function getMyBookedPackagesForPatient($connection1, $patient, $phone = '', $pat
             $formatted['booking_status'] = !empty($row['booking_status']) ? $row['booking_status'] : 'Active';
 
             $docName = '';
-            if (!empty($row['booked_doctor_name']) && $row['booked_doctor_name'] !== '0') {
+            if (!empty($formatted['combined_doctor'])) {
+                $docName = $formatted['combined_doctor'];
+            } elseif (!empty($row['booked_doctor_name']) && $row['booked_doctor_name'] !== '0') {
                 $docName = $row['booked_doctor_name'];
             } elseif (!empty($formatted['doctor']['name'])) {
                 $docName = $formatted['doctor']['name'];
@@ -478,9 +502,18 @@ function getMyBookedPackagesForPatient($connection1, $patient, $phone = '', $pat
 
     // 2. Fetch from `appointments` table ONLY where service_type is explicitly 'Package Consultation'
     // and package_name matches an active package in `packages` table
-    $apptSql = "SELECT a.id AS appt_id, a.appointment_id, a.package_name, a.doctor_name, a.appointment_date, a.appointment_time, a.status AS appt_status, a.created_at, p.*
+    $apptSql = "SELECT a.id AS appt_id, a.appointment_id, a.package_name AS booked_package_name, a.doctor_name, a.appointment_date, a.appointment_time, a.status AS appt_status, a.created_at, p.*
                 FROM appointments a
-                INNER JOIN packages p ON (p.package_name = a.package_name COLLATE utf8mb4_unicode_ci)
+                INNER JOIN packages p ON (
+                    p.package_name = a.package_name COLLATE utf8mb4_unicode_ci
+                    OR p.package_name = (
+                        CASE
+                            WHEN a.package_name LIKE 'Package: %' THEN TRIM(SUBSTRING(a.package_name, 10))
+                            WHEN a.package_name LIKE 'Package %' THEN TRIM(SUBSTRING(a.package_name, 9))
+                            ELSE a.package_name
+                        END
+                    ) COLLATE utf8mb4_unicode_ci
+                )
                 WHERE ((a.patient_id > 0 AND a.patient_id = ?) OR (? != '' AND a.patient_id IN (SELECT id FROM patients WHERE phone_number = ? OR phone_number = ?)))
                   AND a.service_type = 'Package Consultation'
                   AND a.package_name IS NOT NULL

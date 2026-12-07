@@ -252,16 +252,39 @@ if ($isSuccess && isset($connection1) && $connection1) {
 
         // A. Package Fulfillment
         if ($serviceType === 'package' || $serviceType === 'programme') {
-            $cleanPkgName = trim(str_ireplace('Package:', '', $productInfo));
+            $cleanPkgName = trim((string)preg_replace('/^Package[:\s]+/i', '', (string)$productInfo));
             if (empty($cleanPkgName)) {
                 $cleanPkgName = 'Health Package';
             }
+            $pkgDbId = is_numeric($itemId) ? intval($itemId) : 0;
+
+            // Resolve authoritative package_id, package_name, and assigned doctors from packages table
+            $pkgLookupSql = "SELECT id, package_name, assigned_doctor, assigned_doctor_2 FROM packages WHERE (id = ? AND ? > 0) OR package_name = ? LIMIT 1";
+            if ($pkgLStmt = @mysqli_prepare($connection1, $pkgLookupSql)) {
+                @mysqli_stmt_bind_param($pkgLStmt, "iis", $pkgDbId, $pkgDbId, $cleanPkgName);
+                @mysqli_stmt_execute($pkgLStmt);
+                $pkgLRes = @mysqli_stmt_get_result($pkgLStmt);
+                if ($pkgLRow = @mysqli_fetch_assoc($pkgLRes)) {
+                    $pkgDbId = (int)$pkgLRow['id'];
+                    if (!empty($pkgLRow['package_name'])) {
+                        $cleanPkgName = $pkgLRow['package_name'];
+                    }
+                    $assignedDocs = array_filter([
+                        trim((string)($pkgLRow['assigned_doctor'] ?? '')),
+                        trim((string)($pkgLRow['assigned_doctor_2'] ?? ''))
+                    ], function ($v) { return $v !== '' && $v !== '0'; });
+                    if (!empty($assignedDocs)) {
+                        $doctorName = implode(', ', array_unique($assignedDocs));
+                    }
+                }
+                @mysqli_stmt_close($pkgLStmt);
+            }
 
             $insPpkg = @mysqli_prepare($connection1, "INSERT INTO patient_packages 
-                (booking_id, patient_id, patient_phone, package_name, doctor_id, doctor_name, price, booking_date, status, created_at, updated_at) 
-                VALUES (?, ?, ?, ?, ?, ?, ?, CURDATE(), 'Active', NOW(), NOW())");
+                (booking_id, patient_id, patient_phone, package_id, package_name, doctor_id, doctor_name, price, booking_date, status, created_at, updated_at) 
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURDATE(), 'Active', NOW(), NOW())");
             if ($insPpkg) {
-                @mysqli_stmt_bind_param($insPpkg, "sissisd", $bookingId, $patientDbId, $phone, $cleanPkgName, $doctorDbId, $doctorName, $amount);
+                @mysqli_stmt_bind_param($insPpkg, "sisisisd", $bookingId, $patientDbId, $phone, $pkgDbId, $cleanPkgName, $doctorDbId, $doctorName, $amount);
                 @mysqli_stmt_execute($insPpkg);
                 @mysqli_stmt_close($insPpkg);
             }

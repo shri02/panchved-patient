@@ -32,6 +32,23 @@ function sendJsonResponse($success, $message, $data = [], $statusCode = 200) {
     exit;
 }
 
+// Helper: Resolve combined doctor names from packages (assigned_doctor + assigned_doctor_2) first, then pp.doctor_name
+function resolveBillingPackageDoctors($row) {
+    $docs = [];
+    $d1 = trim((string)($row['assigned_doctor'] ?? ''));
+    $d2 = trim((string)($row['assigned_doctor_2'] ?? ''));
+    if ($d1 !== '' && $d1 !== '0') $docs[] = $d1;
+    if ($d2 !== '' && $d2 !== '0' && strcasecmp($d2, $d1) !== 0) $docs[] = $d2;
+    if (!empty($docs)) {
+        return implode(', ', $docs);
+    }
+    $ppDoc = trim((string)($row['doctor_name'] ?? ''));
+    if ($ppDoc !== '' && $ppDoc !== '0') {
+        return $ppDoc;
+    }
+    return 'Dr. Nidhi Jha';
+}
+
 // Helper: Convert Number to Words (Indian Rupees)
 function numberToWordsIndian($number) {
     $num = (int)$number;
@@ -264,9 +281,19 @@ if ($action === 'receipt_details' || $action === 'receipt' || $action === 'downl
             }
 
             $ppSql = "SELECT pp.*, p.short_description, p.duration as pkg_duration, p.price as pkg_price, 
-                             p.assigned_doctor, pat.gender as pat_gender, pat.age as pat_age, pat.full_name as pat_full_name
+                             p.assigned_doctor, p.assigned_doctor_2, pat.gender as pat_gender, pat.age as pat_age, pat.full_name as pat_full_name
                       FROM patient_packages pp
-                      LEFT JOIN packages p ON (p.id = pp.package_id OR p.package_name = pp.package_name COLLATE utf8mb4_unicode_ci)
+                      LEFT JOIN packages p ON (
+                          (pp.package_id > 0 AND p.id = pp.package_id)
+                          OR p.package_name = pp.package_name COLLATE utf8mb4_unicode_ci
+                          OR p.package_name = (
+                              CASE
+                                  WHEN pp.package_name LIKE 'Package: %' THEN TRIM(SUBSTRING(pp.package_name, 10))
+                                  WHEN pp.package_name LIKE 'Package %' THEN TRIM(SUBSTRING(pp.package_name, 9))
+                                  ELSE pp.package_name
+                              END
+                          ) COLLATE utf8mb4_unicode_ci
+                      )
                       LEFT JOIN patients pat ON (pp.patient_id = pat.id)
                       WHERE pp.id = ? OR pp.booking_id = ? OR pp.booking_id = ? OR pp.id = ? 
                       LIMIT 1";
@@ -282,7 +309,7 @@ if ($action === 'receipt_details' || $action === 'receipt' || $action === 'downl
                     $pkgAmount = (float)($ppRow['price'] > 0 ? $ppRow['price'] : ($ppRow['pkg_price'] ?? 5000.00));
                     $pkgName = $ppRow['package_name'] ?: 'Ayurveda Wellness Package';
                     $pkgDate = !empty($ppRow['booking_date']) ? date('j M Y', strtotime($ppRow['booking_date'])) : date('j M Y', strtotime($ppRow['created_at']));
-                    $pkgDoc = !empty($ppRow['doctor_name']) && $ppRow['doctor_name'] !== '0' ? $ppRow['doctor_name'] : (!empty($ppRow['assigned_doctor']) ? $ppRow['assigned_doctor'] : 'Dr. Nidhi Jha');
+                    $pkgDoc = resolveBillingPackageDoctors($ppRow);
                     $billedName = !empty($ppRow['pat_full_name']) ? $ppRow['pat_full_name'] : $patName;
                     $billedGender = !empty($ppRow['pat_gender']) ? $ppRow['pat_gender'] : $patGender;
                     $billedAge = !empty($ppRow['pat_age']) ? (int)$ppRow['pat_age'] : $patAge;
@@ -431,9 +458,19 @@ $activePackage = null;
 if ($connection1) {
     // A. First check `patient_packages` table for the patient's actively enrolled package
     $ppQuery = "SELECT pp.*, p.short_description, p.duration as pkg_duration, p.price as pkg_price, 
-                       p.assigned_doctor, p.category
+                       p.assigned_doctor, p.assigned_doctor_2, p.category
                 FROM patient_packages pp
-                LEFT JOIN packages p ON (p.id = pp.package_id OR p.package_name = pp.package_name COLLATE utf8mb4_unicode_ci)
+                LEFT JOIN packages p ON (
+                    (pp.package_id > 0 AND p.id = pp.package_id)
+                    OR p.package_name = pp.package_name COLLATE utf8mb4_unicode_ci
+                    OR p.package_name = (
+                        CASE
+                            WHEN pp.package_name LIKE 'Package: %' THEN TRIM(SUBSTRING(pp.package_name, 10))
+                            WHEN pp.package_name LIKE 'Package %' THEN TRIM(SUBSTRING(pp.package_name, 9))
+                            ELSE pp.package_name
+                        END
+                    ) COLLATE utf8mb4_unicode_ci
+                )
                 WHERE ((pp.patient_id > 0 AND pp.patient_id = ?) 
                    OR (pp.patient_phone != '' AND (? != '' AND (pp.patient_phone = ? OR pp.patient_phone = ?))))
                   AND pp.status IN ('Active', 'Ongoing')
@@ -448,7 +485,7 @@ if ($connection1) {
             $pkgPrice = (float)($ppRow['price'] > 0 ? $ppRow['price'] : ($ppRow['pkg_price'] ?? 5000.00));
             $pkgDuration = !empty($ppRow['pkg_duration']) ? $ppRow['pkg_duration'] : '4 Weeks';
             $pkgDesc = !empty($ppRow['short_description']) ? $ppRow['short_description'] : 'Comprehensive holistic wellness and lifestyle protocol.';
-            $docName = !empty($ppRow['doctor_name']) && $ppRow['doctor_name'] !== '0' ? $ppRow['doctor_name'] : (!empty($ppRow['assigned_doctor']) ? $ppRow['assigned_doctor'] : 'Dr. Nidhi Jha');
+            $docName = resolveBillingPackageDoctors($ppRow);
 
             $activePackage = [
                 'id' => (int)$ppRow['id'],
@@ -486,7 +523,7 @@ if ($connection1) {
                     'price' => $pkgPrice,
                     'price_formatted' => '₹' . number_format($pkgPrice, 0) . ' / month',
                     'duration' => !empty($pRow['duration']) ? $pRow['duration'] : '4 Weeks',
-                    'doctor_name' => !empty($pRow['assigned_doctor']) ? $pRow['assigned_doctor'] : 'Dr. Nidhi Jha',
+                    'doctor_name' => resolveBillingPackageDoctors($pRow),
                     'status' => 'Active',
                     'booking_date' => !empty($patient['created_at']) ? date('j M Y', strtotime($patient['created_at'])) : date('j M Y')
                 ];
@@ -506,9 +543,19 @@ if ($connection1) {
     // 4A. Query `patient_packages` (Package Subscriptions & Enrollments)
     // ----------------------------------------------------------------------
     $ppBookQuery = "SELECT pp.*, p.short_description, p.duration as pkg_duration, p.price as pkg_price, 
-                           p.assigned_doctor, p.category
+                           p.assigned_doctor, p.assigned_doctor_2, p.category
                     FROM patient_packages pp
-                    LEFT JOIN packages p ON (p.id = pp.package_id OR p.package_name = pp.package_name COLLATE utf8mb4_unicode_ci)
+                    LEFT JOIN packages p ON (
+                        (pp.package_id > 0 AND p.id = pp.package_id)
+                        OR p.package_name = pp.package_name COLLATE utf8mb4_unicode_ci
+                        OR p.package_name = (
+                            CASE
+                                WHEN pp.package_name LIKE 'Package: %' THEN TRIM(SUBSTRING(pp.package_name, 10))
+                                WHEN pp.package_name LIKE 'Package %' THEN TRIM(SUBSTRING(pp.package_name, 9))
+                                ELSE pp.package_name
+                            END
+                        ) COLLATE utf8mb4_unicode_ci
+                    )
                     WHERE ((pp.patient_id > 0 AND pp.patient_id = ?) 
                        OR (pp.patient_phone != '' AND (? != '' AND (pp.patient_phone = ? OR pp.patient_phone = ?))))
                     ORDER BY pp.id DESC";
@@ -522,7 +569,7 @@ if ($connection1) {
             $pkgTitle = $ppRow['package_name'] ?: 'Ayurveda Wellness Package';
             $rawDate = !empty($ppRow['booking_date']) ? $ppRow['booking_date'] : $ppRow['created_at'];
             $formattedDate = date('j M Y', strtotime($rawDate));
-            $docName = !empty($ppRow['doctor_name']) && $ppRow['doctor_name'] !== '0' ? $ppRow['doctor_name'] : (!empty($ppRow['assigned_doctor']) ? $ppRow['assigned_doctor'] : 'Dr. Nidhi Jha');
+            $docName = resolveBillingPackageDoctors($ppRow);
             $duration = !empty($ppRow['pkg_duration']) ? $ppRow['pkg_duration'] : '4 Weeks';
             $bookingCode = $ppRow['booking_id'] ?: ('#PKG' . str_pad($ppRow['id'], 5, '0', STR_PAD_LEFT));
             $receiptCode = 'PKG-RCP-' . str_pad($ppRow['id'], 3, '0', STR_PAD_LEFT);
