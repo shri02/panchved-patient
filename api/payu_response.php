@@ -252,7 +252,14 @@ if ($isSuccess && $connection1) {
                 $agendaTxt = "Package Enrollment for {$cleanPkgName} (Txn: {$txnid})";
                 @mysqli_stmt_bind_param($insAppt, "sisisssss", $appointmentCode, $patientDbId, $patientFullName, $doctorDbId, $doctorName, $cleanPkgName, $apptDate, $apptTime, $agendaTxt);
                 @mysqli_stmt_execute($insAppt);
+                $newApptId = mysqli_insert_id($connection1);
                 @mysqli_stmt_close($insAppt);
+                if ($newApptId > 0) {
+                    $chkBookedBy = @mysqli_query($connection1, "SHOW COLUMNS FROM `appointments` LIKE 'booked_by'");
+                    if ($chkBookedBy && mysqli_num_rows($chkBookedBy) > 0) {
+                        @mysqli_query($connection1, "UPDATE `appointments` SET `booked_by` = 'Patient' WHERE `id` = {$newApptId}");
+                    }
+                }
 
                 recordActivity(
                     $connection1,
@@ -355,10 +362,17 @@ if ($isSuccess && $connection1) {
                 $agendaTxt = "Doctor Consultation with {$doctorName} (Txn: {$txnid})";
                 @mysqli_stmt_bind_param($insAppt, "sisissss", $appointmentCode, $patientDbId, $patientFullName, $doctorDbId, $doctorName, $apptDate, $apptTime, $agendaTxt);
                 $execOk = @mysqli_stmt_execute($insAppt);
+                $newApptId = mysqli_insert_id($connection1);
                 if (!$execOk) {
                     error_log('PayU Consultation Insert Error: ' . mysqli_stmt_error($insAppt));
                 }
                 @mysqli_stmt_close($insAppt);
+                if ($execOk && $newApptId > 0) {
+                    $chkBookedBy = @mysqli_query($connection1, "SHOW COLUMNS FROM `appointments` LIKE 'booked_by'");
+                    if ($chkBookedBy && mysqli_num_rows($chkBookedBy) > 0) {
+                        @mysqli_query($connection1, "UPDATE `appointments` SET `booked_by` = 'Patient' WHERE `id` = {$newApptId}");
+                    }
+                }
 
                 if ($patientDbId > 0) {
                     @mysqli_query($connection1, "UPDATE patients SET total_appointments = total_appointments + 1, updated_at = NOW() WHERE id = {$patientDbId}");

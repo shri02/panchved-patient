@@ -913,7 +913,14 @@ if ($requestMethod === 'POST') {
         if ($aStmt = mysqli_prepare($connection1, $insertApptQuery)) {
             mysqli_stmt_bind_param($aStmt, "sisissssss", $appointmentCode, $patientDbId, $patientName, $doctorDbId, $doctorName, $packageName, $appointmentDate, $appointmentTime, $duration, $agenda);
             mysqli_stmt_execute($aStmt);
+            $newApptId = mysqli_insert_id($connection1);
             mysqli_stmt_close($aStmt);
+            if ($newApptId > 0) {
+                $chkBookedBy = @mysqli_query($connection1, "SHOW COLUMNS FROM `appointments` LIKE 'booked_by'");
+                if ($chkBookedBy && mysqli_num_rows($chkBookedBy) > 0) {
+                    @mysqli_query($connection1, "UPDATE `appointments` SET `booked_by` = 'Patient' WHERE `id` = {$newApptId}");
+                }
+            }
         }
 
         // 6. Store in `patient_packages` table for "My Packages" section

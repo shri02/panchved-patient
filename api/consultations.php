@@ -541,7 +541,14 @@ $insertQuery = "INSERT INTO appointments (appointment_id, patient_id, patient_na
 if ($inStmt = mysqli_prepare($connection1, $insertQuery)) {
     mysqli_stmt_bind_param($inStmt, "sisisssss", $appointmentCode, $patientDbId, $patientName, $doctorDbId, $doctorName, $appointmentDate, $appointmentTime, $duration, $agenda);
     mysqli_stmt_execute($inStmt);
+    $newApptId = mysqli_insert_id($connection1);
     mysqli_stmt_close($inStmt);
+    if ($newApptId > 0) {
+        $chkBookedBy = @mysqli_query($connection1, "SHOW COLUMNS FROM `appointments` LIKE 'booked_by'");
+        if ($chkBookedBy && mysqli_num_rows($chkBookedBy) > 0) {
+            @mysqli_query($connection1, "UPDATE `appointments` SET `booked_by` = 'Patient' WHERE `id` = {$newApptId}");
+        }
+    }
 }
 
 $actor   = getCurrentActor('Patient');
