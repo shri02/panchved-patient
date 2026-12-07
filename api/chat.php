@@ -70,20 +70,57 @@ if (!$hasTable) {
     ], 200);
 }
 
-// 1. Resolve Patient ID
-$patientId = 0;
-$phone = $_SESSION['phone_number'] ?? '';
-$sessPatientCode = $_SESSION['patient_id'] ?? '';
+// 1. Resolve Patient ID (from query/JSON/POST params, with optional session fallback)
+$rawInput = '';
+$inputData = [];
+if ($requestMethod === 'POST') {
+    $rawInput = file_get_contents('php://input');
+    $decoded = json_decode($rawInput, true);
+    $inputData = is_array($decoded) ? $decoded : $_POST;
+}
+
+$patientIdParam = trim((string)($_GET['patient_id'] ?? ($inputData['patient_id'] ?? ($_POST['patient_id'] ?? ($_SESSION['patient_id'] ?? '')))));
+$phone = trim((string)($_GET['phone'] ?? ($_GET['phone_number'] ?? ($inputData['phone'] ?? ($inputData['phone_number'] ?? ($_SESSION['phone_number'] ?? ''))))));
+$email = trim((string)($_GET['email'] ?? ($inputData['email'] ?? ($_SESSION['email'] ?? ''))));
+
 $phoneDigits = preg_replace('/[^\d]/', '', $phone);
 if (strlen($phoneDigits) === 12 && substr($phoneDigits, 0, 2) === '91') {
     $phoneDigits = substr($phoneDigits, 2);
 }
 
-if (!empty($_GET['patient_id'])) {
-    $patientId = (int)$_GET['patient_id'];
-} elseif (!empty($_POST['patient_id'])) {
-    $patientId = (int)$_POST['patient_id'];
-} elseif (!empty($phone) || !empty($phoneDigits)) {
+$patientId = 0;
+
+// 1a. If numeric DB ID is provided
+if ($patientIdParam !== '' && ctype_digit($patientIdParam) && (int)$patientIdParam > 0) {
+    $candId = (int)$patientIdParam;
+    $pStmt = mysqli_prepare($connection1, "SELECT id FROM patients WHERE id = ? LIMIT 1");
+    if ($pStmt) {
+        mysqli_stmt_bind_param($pStmt, "i", $candId);
+        mysqli_stmt_execute($pStmt);
+        $res = mysqli_stmt_get_result($pStmt);
+        if ($pRow = mysqli_fetch_assoc($res)) {
+            $patientId = (int)$pRow['id'];
+        }
+        mysqli_stmt_close($pStmt);
+    }
+}
+
+// 1b. If string patient code (e.g., OCAD05) is provided
+if ($patientId <= 0 && $patientIdParam !== '') {
+    $pStmt = mysqli_prepare($connection1, "SELECT id FROM patients WHERE patient_id = ? LIMIT 1");
+    if ($pStmt) {
+        mysqli_stmt_bind_param($pStmt, "s", $patientIdParam);
+        mysqli_stmt_execute($pStmt);
+        $res = mysqli_stmt_get_result($pStmt);
+        if ($pRow = mysqli_fetch_assoc($res)) {
+            $patientId = (int)$pRow['id'];
+        }
+        mysqli_stmt_close($pStmt);
+    }
+}
+
+// 1c. Lookup by phone number
+if ($patientId <= 0 && ($phone !== '' || $phoneDigits !== '')) {
     $pStmt = mysqli_prepare($connection1, "SELECT id FROM patients WHERE (phone_number != '' AND (phone_number = ? OR phone_number = ?)) LIMIT 1");
     if ($pStmt) {
         mysqli_stmt_bind_param($pStmt, "ss", $phone, $phoneDigits);
@@ -94,10 +131,13 @@ if (!empty($_GET['patient_id'])) {
         }
         mysqli_stmt_close($pStmt);
     }
-} elseif (!empty($sessPatientCode)) {
-    $pStmt = mysqli_prepare($connection1, "SELECT id FROM patients WHERE patient_id = ? LIMIT 1");
+}
+
+// 1d. Lookup by email
+if ($patientId <= 0 && $email !== '') {
+    $pStmt = mysqli_prepare($connection1, "SELECT id FROM patients WHERE email = ? LIMIT 1");
     if ($pStmt) {
-        mysqli_stmt_bind_param($pStmt, "s", $sessPatientCode);
+        mysqli_stmt_bind_param($pStmt, "s", $email);
         mysqli_stmt_execute($pStmt);
         $res = mysqli_stmt_get_result($pStmt);
         if ($pRow = mysqli_fetch_assoc($res)) {
@@ -107,9 +147,8 @@ if (!empty($_GET['patient_id'])) {
     }
 }
 
-// Strict security: Never fall back to another patient in database
 if ($patientId <= 0) {
-    sendJson(false, 'Patient session not active.', ['authenticated' => false, 'messages' => [], 'threads' => []], 401);
+    sendJson(false, 'Unable to identify patient account. Please log in again.', ['authenticated' => false, 'messages' => [], 'threads' => []], 401);
 }
 
 // Fetch active Patient Details
@@ -179,12 +218,6 @@ function formatChatMessage($row) {
 // 2. POST: Send Text Message (Patient -> Doctor)
 // ============================================================================
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $rawInput = file_get_contents('php://input');
-    $inputData = json_decode($rawInput, true);
-    if (!is_array($inputData)) {
-        $inputData = $_POST;
-    }
-
     $doctorId = (int)($inputData['doctor_id'] ?? 0);
     $messageText = trim((string)($inputData['message'] ?? ''));
 

@@ -109,22 +109,115 @@ document.addEventListener('DOMContentLoaded', () => {
     activeDoctorId = paramDocId;
   }
 
-  // Sync logged in Patient info from localStorage if available
+  // Sync logged in Patient info from localStorage (no server session tracking required)
+  let cachedPhone = '';
+  let cachedPatientId = '';
+  let cachedEmail = '';
   try {
-    const patData = JSON.parse((localStorage.getItem('ocayur_patient') || localStorage.getItem('panchved_patient') || localStorage.getItem('ocayur_user')) || '{}');
-    if (patData.full_name && patientNameHeader) {
-      patientNameHeader.textContent = patData.full_name;
+    let storedUser = JSON.parse((localStorage.getItem('ocayur_patient_user') || localStorage.getItem('panchved_patient_user') || localStorage.getItem('ocayur_user') || localStorage.getItem('panchved_user')) || 'null');
+    if (storedUser && storedUser.role && String(storedUser.role).toLowerCase() !== 'patient') {
+      storedUser = null;
+    }
+    const storedPatient = JSON.parse((localStorage.getItem('ocayur_patient') || localStorage.getItem('panchved_patient')) || 'null');
+    if (!storedUser && !storedPatient) {
+      window.location.replace('../index.html');
+      return;
+    }
+    const patData = storedPatient || storedUser || {};
+    cachedPhone = storedPatient?.phone_number || storedUser?.phone_number || '';
+    cachedPatientId = storedPatient?.patient_id || storedPatient?.id || '';
+    cachedEmail = storedPatient?.email || storedUser?.email || '';
+
+    const displayName = patData.full_name || storedUser?.full_name || '';
+    if (displayName && patientNameHeader) {
+      patientNameHeader.textContent = displayName;
     }
     if (patData.patient_id && patientIdHeader) {
       patientIdHeader.textContent = patData.patient_id;
     }
-    if (patientAvatarEl && patData.full_name) {
-      const parts = patData.full_name.trim().split(/\s+/);
+    if (patientAvatarEl && displayName) {
+      const parts = displayName.trim().split(/\s+/);
       let inits = '';
       parts.forEach(p => { if (p) inits += p[0].toUpperCase(); });
       patientAvatarEl.textContent = inits.slice(0, 2) || 'PT';
     }
   } catch (_) {}
+
+  // Logout Modal & Handler
+  const logoutBtn = document.getElementById('logoutBtn');
+  const logoutModal = document.getElementById('logoutModal');
+  const closeLogoutModalBtn = document.getElementById('closeLogoutModalBtn');
+  const cancelLogoutBtn = document.getElementById('cancelLogoutBtn');
+  const confirmLogoutBtn = document.getElementById('confirmLogoutBtn');
+
+  const openLogoutModal = () => {
+    if (logoutModal) {
+      logoutModal.classList.add('active');
+      logoutModal.setAttribute('aria-hidden', 'false');
+    }
+  };
+
+  const closeLogoutModal = () => {
+    if (logoutModal) {
+      logoutModal.classList.remove('active');
+      logoutModal.setAttribute('aria-hidden', 'true');
+    }
+  };
+
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (logoutModal) {
+        openLogoutModal();
+      } else {
+        performLogout();
+      }
+    });
+  }
+
+  if (closeLogoutModalBtn) closeLogoutModalBtn.addEventListener('click', closeLogoutModal);
+  if (cancelLogoutBtn) cancelLogoutBtn.addEventListener('click', closeLogoutModal);
+  if (logoutModal) {
+    logoutModal.addEventListener('click', (e) => {
+      if (e.target === logoutModal) closeLogoutModal();
+    });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && logoutModal && logoutModal.classList.contains('active')) {
+      closeLogoutModal();
+    }
+  });
+
+  async function performLogout() {
+    try {
+      await fetch('../api/logout.php', { method: 'POST' });
+    } catch (_) {}
+    try {
+      localStorage.removeItem('panchved_patient_logged_in');
+      localStorage.removeItem('panchved_patient_remember_me');
+      localStorage.removeItem('ocayur_patient_user');
+      localStorage.removeItem('panchved_patient_user');
+      localStorage.removeItem('ocayur_user');
+      localStorage.removeItem('panchved_user');
+      localStorage.removeItem('ocayur_patient');
+      localStorage.removeItem('panchved_patient');
+      localStorage.removeItem('ocayur_prakruti_result');
+      localStorage.removeItem('panchved_prakruti_result');
+    } catch (_) {}
+    showToast('Logged out successfully.');
+    setTimeout(() => {
+      window.location.href = '../index.html#logout';
+    }, 350);
+  }
+
+  if (confirmLogoutBtn) {
+    confirmLogoutBtn.addEventListener('click', async () => {
+      confirmLogoutBtn.disabled = true;
+      confirmLogoutBtn.innerHTML = '<span>Logging out...</span>';
+      await performLogout();
+    });
+  }
 
   // =========================================================================
   // 1. Fetch Chat Thread & Doctors List
@@ -135,7 +228,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     try {
-      const res = await fetch(`../api/chat.php?doctor_id=${doctorId}`);
+      const params = new URLSearchParams();
+      params.set('doctor_id', String(doctorId));
+      if (cachedPhone) params.set('phone', cachedPhone);
+      if (cachedPatientId) params.set('patient_id', String(cachedPatientId));
+      if (cachedEmail) params.set('email', cachedEmail);
+
+      const res = await fetch(`../api/chat.php?${params.toString()}`);
       const data = await res.json();
 
       if (data.table_missing) {
@@ -412,7 +511,10 @@ document.addEventListener('DOMContentLoaded', () => {
         },
         body: JSON.stringify({
           doctor_id: activeDoctorId,
-          message: text
+          message: text,
+          phone: cachedPhone,
+          patient_id: cachedPatientId,
+          email: cachedEmail
         })
       });
 
