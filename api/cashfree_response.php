@@ -259,7 +259,7 @@ if ($isSuccess && isset($connection1) && $connection1) {
             $pkgDbId = is_numeric($itemId) ? intval($itemId) : 0;
 
             // Resolve authoritative package_id, package_name, and assigned doctors from packages table
-            $pkgLookupSql = "SELECT id, package_name, assigned_doctor, assigned_doctor_2 FROM packages WHERE (id = ? AND ? > 0) OR package_name = ? LIMIT 1";
+            $pkgLookupSql = "SELECT id, package_name, assigned_doctor, assigned_doctor_2, assigned_doctor_one, assign_doctor_two FROM packages WHERE (id = ? AND ? > 0) OR package_name = ? LIMIT 1";
             if ($pkgLStmt = @mysqli_prepare($connection1, $pkgLookupSql)) {
                 @mysqli_stmt_bind_param($pkgLStmt, "iis", $pkgDbId, $pkgDbId, $cleanPkgName);
                 @mysqli_stmt_execute($pkgLStmt);
@@ -269,10 +269,9 @@ if ($isSuccess && isset($connection1) && $connection1) {
                     if (!empty($pkgLRow['package_name'])) {
                         $cleanPkgName = $pkgLRow['package_name'];
                     }
-                    $assignedDocs = array_filter([
-                        trim((string)($pkgLRow['assigned_doctor'] ?? '')),
-                        trim((string)($pkgLRow['assigned_doctor_2'] ?? ''))
-                    ], function ($v) { return $v !== '' && $v !== '0'; });
+                    $d1 = trim((string)($pkgLRow['assigned_doctor_one'] ?? $pkgLRow['assigned_doctor'] ?? ''));
+                    $d2 = trim((string)($pkgLRow['assign_doctor_two'] ?? $pkgLRow['assigned_doctor_2'] ?? ''));
+                    $assignedDocs = array_filter([$d1, $d2], function ($v) { return $v !== '' && $v !== '0'; });
                     if (!empty($assignedDocs)) {
                         $doctorName = implode(', ', array_unique($assignedDocs));
                     }

@@ -32,13 +32,27 @@ function sendJsonResponse($success, $message, $data = [], $statusCode = 200) {
     exit;
 }
 
-// Helper: Resolve combined doctor names from packages (assigned_doctor + assigned_doctor_2) first, then pp.doctor_name
+// Helper: Resolve combined doctor names from packages (assigned_doctor_one / assign_doctor_two / assigned_doctor / assigned_doctor_2) first, then pp.doctor_name
 function resolveBillingPackageDoctors($row) {
     $docs = [];
-    $d1 = trim((string)($row['assigned_doctor'] ?? ''));
-    $d2 = trim((string)($row['assigned_doctor_2'] ?? ''));
-    if ($d1 !== '' && $d1 !== '0') $docs[] = $d1;
-    if ($d2 !== '' && $d2 !== '0' && strcasecmp($d2, $d1) !== 0) $docs[] = $d2;
+    $d1 = '';
+    foreach (['assigned_doctor_one', 'assigned_doctor_1', 'assigned_doctor', 'assign_doctor'] as $k) {
+        $val = trim((string)($row[$k] ?? ''));
+        if ($val !== '' && $val !== '0') {
+            $d1 = $val;
+            break;
+        }
+    }
+    $d2 = '';
+    foreach (['assign_doctor_two', 'assigned_doctor_two', 'assigned_doctor_2', 'assign_doctor_2'] as $k) {
+        $val = trim((string)($row[$k] ?? ''));
+        if ($val !== '' && $val !== '0') {
+            $d2 = $val;
+            break;
+        }
+    }
+    if ($d1 !== '') $docs[] = $d1;
+    if ($d2 !== '' && strcasecmp($d2, $d1) !== 0) $docs[] = $d2;
     if (!empty($docs)) {
         return implode(', ', $docs);
     }
@@ -281,7 +295,7 @@ if ($action === 'receipt_details' || $action === 'receipt' || $action === 'downl
             }
 
             $ppSql = "SELECT pp.*, p.short_description, p.duration as pkg_duration, p.price as pkg_price, 
-                             p.assigned_doctor, p.assigned_doctor_2, pat.gender as pat_gender, pat.age as pat_age, pat.full_name as pat_full_name
+                             p.assigned_doctor, p.assigned_doctor_2, p.assigned_doctor_one, p.assign_doctor_two, pat.gender as pat_gender, pat.age as pat_age, pat.full_name as pat_full_name
                       FROM patient_packages pp
                       LEFT JOIN packages p ON (
                           (pp.package_id > 0 AND p.id = pp.package_id)
@@ -458,7 +472,7 @@ $activePackage = null;
 if ($connection1) {
     // A. First check `patient_packages` table for the patient's actively enrolled package
     $ppQuery = "SELECT pp.*, p.short_description, p.duration as pkg_duration, p.price as pkg_price, 
-                       p.assigned_doctor, p.assigned_doctor_2, p.category
+                       p.assigned_doctor, p.assigned_doctor_2, p.assigned_doctor_one, p.assign_doctor_two, p.category
                 FROM patient_packages pp
                 LEFT JOIN packages p ON (
                     (pp.package_id > 0 AND p.id = pp.package_id)
@@ -543,7 +557,7 @@ if ($connection1) {
     // 4A. Query `patient_packages` (Package Subscriptions & Enrollments)
     // ----------------------------------------------------------------------
     $ppBookQuery = "SELECT pp.*, p.short_description, p.duration as pkg_duration, p.price as pkg_price, 
-                           p.assigned_doctor, p.assigned_doctor_2, p.category
+                           p.assigned_doctor, p.assigned_doctor_2, p.assigned_doctor_one, p.assign_doctor_two, p.category
                     FROM patient_packages pp
                     LEFT JOIN packages p ON (
                         (pp.package_id > 0 AND p.id = pp.package_id)
