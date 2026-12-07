@@ -275,6 +275,23 @@ if ($isSuccess && isset($connection1) && $connection1) {
                     $assignedDocs = array_filter([$d1, $d2], function ($v) { return $v !== '' && $v !== '0'; });
                     if (!empty($assignedDocs)) {
                         $doctorName = implode(', ', array_unique($assignedDocs));
+                        $primaryDocRef = reset($assignedDocs);
+                        if (ctype_digit($primaryDocRef) && (int)$primaryDocRef > 0) {
+                            $doctorDbId = (int)$primaryDocRef;
+                        } else {
+                            $cleanPrimDoc = trim(preg_replace('/\s+/', ' ', preg_replace('/^dr\.?\s+/i', '', $primaryDocRef)));
+                            $primLike = '%' . $cleanPrimDoc . '%';
+                            $pdStmt = @mysqli_prepare($connection1, "SELECT id FROM doctors WHERE doctorid = ? OR full_name = ? OR REPLACE(full_name, '  ', ' ') LIKE ? LIMIT 1");
+                            if ($pdStmt) {
+                                @mysqli_stmt_bind_param($pdStmt, "sss", $primaryDocRef, $primaryDocRef, $primLike);
+                                @mysqli_stmt_execute($pdStmt);
+                                $pdRes = @mysqli_stmt_get_result($pdStmt);
+                                if ($pdRow = @mysqli_fetch_assoc($pdRes)) {
+                                    $doctorDbId = (int)$pdRow['id'];
+                                }
+                                @mysqli_stmt_close($pdStmt);
+                            }
+                        }
                     }
                 }
                 @mysqli_stmt_close($pkgLStmt);
