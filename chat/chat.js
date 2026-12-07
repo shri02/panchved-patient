@@ -16,7 +16,7 @@ document.addEventListener('DOMContentLoaded', () => {
   setTimeout(hidePageLoader, 2500);
 
   // State
-  let activeDoctorId = 1;
+  let activeDoctorId = 0;
   let allDoctors = [];
   let currentMessages = [];
   let isSending = false;
@@ -282,6 +282,25 @@ document.addEventListener('DOMContentLoaded', () => {
           if (activeDocRole) activeDocRole.textContent = data.doctor.expertise || 'Ayurveda Physician';
           if (activeDocExp) activeDocExp.textContent = data.doctor.area ? `${data.doctor.area}` : 'Specialist';
           if (activeDocAvatar) activeDocAvatar.textContent = data.doctor.initials || 'DR';
+          if (patientChatInput) {
+            patientChatInput.disabled = false;
+            patientChatInput.placeholder = 'Type a message to doctor... (Press Enter to send, Shift+Enter for new line)';
+          }
+          if (btnSendMessage) btnSendMessage.disabled = false;
+        } else {
+          activeDoctorId = 0;
+          if (activeDocName) activeDocName.textContent = 'Select a Doctor';
+          if (activeDocRole) activeDocRole.textContent = 'Consultation';
+          if (activeDocExp) activeDocExp.textContent = 'Choose from list';
+          if (activeDocAvatar) activeDocAvatar.textContent = '--';
+          if (patientChatInput) {
+            patientChatInput.disabled = true;
+            patientChatInput.placeholder = 'Select a doctor from the list first...';
+          }
+          if (btnSendMessage) btnSendMessage.disabled = true;
+          if (patientChatLayout && window.innerWidth <= 900) {
+            patientChatLayout.classList.add('show-doctors-list');
+          }
         }
 
         // Doctors Sidebar List Update
@@ -409,6 +428,21 @@ document.addEventListener('DOMContentLoaded', () => {
   function renderMessagesStream(messages) {
     if (!patientChatMessages) return;
 
+    if (!activeDoctorId || activeDoctorId <= 0) {
+      patientChatMessages.innerHTML = `
+        <div class="chat-empty-state">
+          <div class="chat-empty-icon">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+          </div>
+          <h3 style="font-size: 1.05rem; color: #25231F; margin: 0 0 4px;">Select a doctor to start chatting</h3>
+          <p style="font-size: 0.85rem; color: #5C564D; margin: 0;">Doctors you have messaged, consulted, or enrolled with appear at the top of the list.</p>
+        </div>
+      `;
+      return;
+    }
+
     if (!messages || messages.length === 0) {
       patientChatMessages.innerHTML = `
         <div class="chat-empty-state">
@@ -497,6 +531,10 @@ document.addEventListener('DOMContentLoaded', () => {
   // =========================================================================
   async function sendMessage() {
     if (isSending || !patientChatInput) return;
+    if (!activeDoctorId || activeDoctorId <= 0) {
+      showToast('Please select a doctor first.');
+      return;
+    }
     const text = patientChatInput.value.trim();
     if (!text) return;
 
