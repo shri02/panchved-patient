@@ -155,10 +155,10 @@
     </aside>
 
     <!-- Main Content Area -->
-    <main class="dashboard-main-content" style="height: 100vh; max-height: 100vh; overflow: hidden; display: flex; flex-direction: column; padding: 14px 28px 16px;">
+    <main class="dashboard-main-content">
       
       <!-- Top Header -->
-      <header class="dashboard-top-header" style="flex-shrink: 0; padding-bottom: 12px; margin-bottom: 0;">
+      <header class="dashboard-top-header">
         <div class="header-titles">
           <h1 class="dashboard-heading">Doctor Consultation Messages</h1>
           <p class="greeting-subtitle">Chat directly with your assigned Ayurvedic doctors.</p>
@@ -174,15 +174,23 @@
       </header>
 
       <!-- Chat Container -->
-      <div class="patient-chat-container" style="flex: 1; min-height: 0; height: 100%; margin-top: 8px;">
-        <div class="patient-chat-layout" style="height: 100%; min-height: 0;">
+      <div class="patient-chat-container">
+        <div class="patient-chat-layout" id="patientChatLayout">
           
           <!-- Left Column: Doctors List -->
           <aside class="chat-doctors-sidebar">
             <div class="chat-doctors-header">
               <div class="chat-doctors-title">
-                <span>Doctors</span>
-                <span class="chat-doctors-count" id="docCountBadge">0 Available</span>
+                <div class="chat-doctors-title-left">
+                  <span>Doctors</span>
+                  <span class="chat-doctors-count" id="docCountBadge">0 Available</span>
+                </div>
+                <button type="button" class="btn-close-doctors-mobile" id="btnCloseDoctorsMobile" aria-label="Back to chat">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                  </svg>
+                </button>
               </div>
               <div class="chat-doc-search-wrap">
                 <span class="chat-doc-search-icon" aria-hidden="true">
@@ -209,8 +217,14 @@
             <!-- Chat Header -->
             <header class="patient-chat-header">
               <div class="patient-chat-header-doctor">
+                <button type="button" class="btn-mobile-doctors" id="btnMobileDoctors" aria-label="View doctors list" title="Switch Doctor">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                  </svg>
+                  <span class="btn-mobile-doctors-label">Doctors</span>
+                </button>
                 <div class="patient-chat-doc-avatar" id="activeDocAvatar">--</div>
-                <div>
+                <div class="patient-chat-doc-details">
                   <h2 class="patient-chat-doc-name" id="activeDocName">Select a Doctor</h2>
                   <div class="patient-chat-doc-meta">
                     <span id="activeDocRole">Consultation</span>

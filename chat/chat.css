@@ -12,7 +12,9 @@ body:has(.patient-chat-container) {
 
 .dashboard-main-content:has(.patient-chat-container) {
   height: 100vh;
+  height: 100dvh;
   max-height: 100vh;
+  max-height: 100dvh;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -21,6 +23,8 @@ body:has(.patient-chat-container) {
 
 .dashboard-top-header:has(+ .patient-chat-container) {
   flex-shrink: 0;
+  padding-bottom: 12px;
+  margin-bottom: 0;
 }
 
 .patient-chat-container {
@@ -73,6 +77,27 @@ body:has(.patient-chat-container) {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
+}
+
+.chat-doctors-title-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  justify-content: space-between;
+}
+
+.btn-close-doctors-mobile {
+  display: none;
+  background: #FAF6EE;
+  border: 1px solid #E8E1D5;
+  color: #25231F;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  cursor: pointer;
+  flex-shrink: 0;
 }
 
 .chat-doctors-count {
@@ -242,6 +267,29 @@ body:has(.patient-chat-container) {
   display: flex;
   align-items: center;
   gap: 14px;
+  min-width: 0;
+  flex: 1;
+}
+
+.btn-mobile-doctors {
+  display: none;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px 6px 6px;
+  background: #FAF6EE;
+  border: 1px solid #E8E1D5;
+  border-radius: 8px;
+  color: #723F1E;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.btn-mobile-doctors:hover {
+  background: #F6EEE0;
+  border-color: #723F1E;
 }
 
 .patient-chat-doc-avatar {
@@ -255,6 +303,12 @@ body:has(.patient-chat-container) {
   justify-content: center;
   font-weight: 700;
   font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.patient-chat-doc-details {
+  min-width: 0;
+  flex: 1;
 }
 
 .patient-chat-doc-name {
@@ -262,6 +316,9 @@ body:has(.patient-chat-container) {
   font-weight: 700;
   color: #25231F;
   margin: 0 0 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .patient-chat-doc-meta {
@@ -270,12 +327,16 @@ body:has(.patient-chat-container) {
   display: flex;
   align-items: center;
   gap: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .chat-header-actions {
   display: flex;
   align-items: center;
   gap: 12px;
+  flex-shrink: 0;
 }
 
 /* Manual Refresh Button */
@@ -520,22 +581,39 @@ body:has(.patient-chat-container) {
   margin-bottom: 16px;
 }
 
-@media (max-width: 900px) {
-  .patient-chat-layout {
-    grid-template-columns: 1fr;
-  }
-  .chat-doctors-sidebar {
-    display: none;
-  }
-}
-
 /* Ensure mobile header is completely hidden on desktop */
 .mobile-nav-bar,
 .mobile-top-bar {
   display: none !important;
 }
 
-@media (max-width: 991px) {
+@media (max-width: 900px) {
+  .patient-chat-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .chat-doctors-sidebar {
+    display: none;
+    border-right: none;
+  }
+
+  .patient-chat-layout.show-doctors-list .chat-doctors-sidebar {
+    display: flex;
+  }
+
+  .patient-chat-layout.show-doctors-list .patient-chat-main {
+    display: none;
+  }
+
+  .btn-mobile-doctors,
+  .btn-close-doctors-mobile {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 820px) {
   .mobile-nav-bar,
   .mobile-top-bar {
     display: flex !important;
@@ -544,8 +622,158 @@ body:has(.patient-chat-container) {
     padding: 12px 18px;
     background-color: #FFFFFF;
     border-bottom: 1px solid #ECE5D9;
-    position: sticky;
-    top: 0;
+    position: relative;
+    flex-shrink: 0;
     z-index: 100;
+  }
+
+  body:has(.patient-chat-container) {
+    display: flex;
+    flex-direction: column;
+    height: 100vh !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
+  }
+
+  body:has(.patient-chat-container) .dashboard-layout {
+    flex: 1;
+    min-height: 0;
+    height: auto;
+  }
+
+  .dashboard-main-content:has(.patient-chat-container) {
+    height: 100%;
+    max-height: 100%;
+    padding: 10px 14px 12px !important;
+    gap: 0;
+  }
+
+  .dashboard-top-header:has(+ .patient-chat-container) {
+    padding-bottom: 8px;
+    margin-bottom: 0;
+  }
+
+  .dashboard-top-header:has(+ .patient-chat-container) .user-profile-card {
+    display: none;
+  }
+
+  .dashboard-top-header:has(+ .patient-chat-container) .dashboard-heading {
+    font-size: 1.15rem;
+  }
+
+  .dashboard-top-header:has(+ .patient-chat-container) .greeting-subtitle {
+    font-size: 0.78rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .dashboard-main-content:has(.patient-chat-container) {
+    padding: 8px 8px 10px !important;
+  }
+
+  .dashboard-top-header:has(+ .patient-chat-container) {
+    display: none;
+  }
+
+  .patient-chat-container {
+    margin-top: 0;
+    border-radius: 12px;
+  }
+
+  .patient-chat-header {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .patient-chat-header-doctor {
+    gap: 8px;
+  }
+
+  .patient-chat-doc-avatar {
+    width: 36px;
+    height: 36px;
+    font-size: 0.85rem;
+  }
+
+  .patient-chat-doc-name {
+    font-size: 0.94rem;
+  }
+
+  .patient-chat-doc-meta {
+    font-size: 0.74rem;
+    gap: 5px;
+  }
+
+  .refresh-timestamp-text {
+    display: none;
+  }
+
+  .btn-refresh-chat {
+    padding: 8px 10px;
+  }
+
+  .btn-refresh-chat span {
+    display: none;
+  }
+
+  .patient-chat-messages {
+    padding: 14px 12px;
+    gap: 12px;
+  }
+
+  .chat-message-row {
+    max-width: 86%;
+  }
+
+  .chat-bubble {
+    padding: 10px 13px;
+    font-size: 0.9rem;
+  }
+
+  .patient-chat-input-bar {
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .patient-chat-form {
+    gap: 8px;
+  }
+
+  .patient-chat-textarea {
+    font-size: 16px;
+    min-height: 42px;
+    padding: 9px 12px;
+  }
+
+  .btn-send-message {
+    height: 42px;
+    padding: 0 14px;
+    font-size: 0.86rem;
+  }
+
+  .chat-hint-bar {
+    display: none;
+  }
+
+  .chat-empty-state {
+    padding: 24px 16px;
+  }
+}
+
+@media (max-width: 420px) {
+  .btn-mobile-doctors-label {
+    display: none;
+  }
+
+  .btn-mobile-doctors {
+    padding: 6px;
+  }
+
+  .btn-send-message span {
+    display: none;
+  }
+
+  .btn-send-message {
+    padding: 0 12px;
   }
 }

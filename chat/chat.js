@@ -62,6 +62,23 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // Mobile Doctors List Toggle
+  const patientChatLayout = document.getElementById('patientChatLayout');
+  const btnMobileDoctors = document.getElementById('btnMobileDoctors');
+  const btnCloseDoctorsMobile = document.getElementById('btnCloseDoctorsMobile');
+
+  if (btnMobileDoctors && patientChatLayout) {
+    btnMobileDoctors.addEventListener('click', () => {
+      patientChatLayout.classList.add('show-doctors-list');
+    });
+  }
+
+  if (btnCloseDoctorsMobile && patientChatLayout) {
+    btnCloseDoctorsMobile.addEventListener('click', () => {
+      patientChatLayout.classList.remove('show-doctors-list');
+    });
+  }
+
   // Toast Helper
   let toastTimer = null;
   function showToast(message) {
@@ -251,6 +268,9 @@ document.addEventListener('DOMContentLoaded', () => {
     chatDoctorsList.querySelectorAll('.doctor-conv-item').forEach(item => {
       item.addEventListener('click', () => {
         const dId = parseInt(item.getAttribute('data-id'), 10);
+        if (patientChatLayout) {
+          patientChatLayout.classList.remove('show-doctors-list');
+        }
         if (dId && dId !== activeDoctorId) {
           activeDoctorId = dId;
 
