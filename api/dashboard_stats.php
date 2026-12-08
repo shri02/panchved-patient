@@ -110,12 +110,13 @@ function getStatsPackageDetails($connection, $packageName) {
         return null;
     }
 
-    $sql = "SELECT * FROM packages WHERE package_name = ? OR package_name LIKE ? LIMIT 1";
+    $cleanName = trim(preg_replace('/^Package\s+/i', '', $packageName));
+    $sql = "SELECT * FROM packages WHERE package_name = ? OR package_name = ? OR package_name LIKE ? LIMIT 1";
     $stmt = mysqli_prepare($connection, $sql);
     if (!$stmt) return null;
 
-    $like = '%' . $packageName . '%';
-    mysqli_stmt_bind_param($stmt, 'ss', $packageName, $like);
+    $like = '%' . $cleanName . '%';
+    mysqli_stmt_bind_param($stmt, 'sss', $packageName, $cleanName, $like);
     mysqli_stmt_execute($stmt);
     $result = mysqli_stmt_get_result($stmt);
     $package = mysqli_fetch_assoc($result) ?: null;
@@ -124,13 +125,41 @@ function getStatsPackageDetails($connection, $packageName) {
     return $package;
 }
 
-function calculateStatsPackageProgress($patient, $package) {
+function getStatsPatientPackageStart($connection, $patientDbId, $packageName) {
+    if (!$connection || $patientDbId <= 0 || !statsTableExists($connection, 'patient_packages')) {
+        return null;
+    }
+    $cleanName = trim(preg_replace('/^Package\s+/i', '', $packageName));
+    $sql = "SELECT booking_date, created_at FROM patient_packages WHERE patient_id = ? AND (package_name = ? OR package_name = ? OR package_name LIKE ?) ORDER BY id DESC LIMIT 1";
+    $stmt = mysqli_prepare($connection, $sql);
+    if (!$stmt) return null;
+
+    $like = '%' . $cleanName . '%';
+    mysqli_stmt_bind_param($stmt, 'isss', $patientDbId, $packageName, $cleanName, $like);
+    mysqli_stmt_execute($stmt);
+    $res = mysqli_stmt_get_result($stmt);
+    $row = mysqli_fetch_assoc($res) ?: null;
+    mysqli_stmt_close($stmt);
+
+    if ($row) {
+        if (!empty($row['booking_date']) && $row['booking_date'] !== '0000-00-00') {
+            return $row['booking_date'];
+        }
+        if (!empty($row['created_at']) && $row['created_at'] !== '0000-00-00 00:00:00') {
+            return $row['created_at'];
+        }
+    }
+    return null;
+}
+
+function calculateStatsPackageProgress($patient, $package, $overrideStartDate = null) {
     if (!$patient || empty($patient['package_name'])) {
         return null;
     }
 
-    $startDate = !empty($patient['created_at']) && $patient['created_at'] !== '0000-00-00 00:00:00'
-        ? strtotime($patient['created_at'])
+    $rawStart = !empty($overrideStartDate) ? $overrideStartDate : ($patient['created_at'] ?? '');
+    $startDate = !empty($rawStart) && $rawStart !== '0000-00-00 00:00:00' && $rawStart !== '0000-00-00'
+        ? strtotime($rawStart)
         : false;
 
     $durationText = trim((string)($package['duration'] ?? ''));
@@ -215,7 +244,8 @@ try {
     $currentPackageName = trim((string)($patient['package_name'] ?? ''));
 
     $package = getStatsPackageDetails($connection1, $currentPackageName);
-    $packageProgress = calculateStatsPackageProgress($patient, $package);
+    $pkgStartDate = getStatsPatientPackageStart($connection1, $patientDbId, $currentPackageName);
+    $packageProgress = calculateStatsPackageProgress($patient, $package, $pkgStartDate);
 
     // 1. Upcoming consultations count (only future Scheduled/Upcoming appointments)
     $upcomingCount = 0;
