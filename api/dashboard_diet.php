@@ -227,7 +227,7 @@ try {
 
     $hasPdf = !empty($pdfRelPath) || !empty($fileName);
     $basePdfName = basename($pdfRelPath) ?: basename($fileName);
-    $directPdfUrl = ($hasPdf && !empty($basePdfName)) ? ('https://doctor.ocayur.com/dashboard/uploads/diets/' . rawurlencode($basePdfName)) : null;
+    $directPdfUrl = ($hasPdf && !empty($basePdfName)) ? ('https://doctor.ocayur.com/uploads/diets/' . rawurlencode($basePdfName)) : null;
 
     // Streaming or Download of Diet PDF
     if (in_array($action, ['view_diet_pdf', 'download_diet_pdf'], true)) {
@@ -235,8 +235,12 @@ try {
         $targetFile = findLocalDietPdfFile($pdfRelPath, $pdfName, $patientDbId);
 
         if (!$targetFile && !empty($basePdfName)) {
-            $remoteUrl = 'https://doctor.ocayur.com/dashboard/uploads/diets/' . rawurlencode($basePdfName);
+            $remoteUrl = 'https://doctor.ocayur.com/uploads/diets/' . rawurlencode($basePdfName);
             $content = fetchRemoteDietPdfContent($remoteUrl);
+            if ($content === null) {
+                $fallbackRemoteUrl = 'https://doctor.ocayur.com/dashboard/uploads/diets/' . rawurlencode($basePdfName);
+                $content = fetchRemoteDietPdfContent($fallbackRemoteUrl);
+            }
             if ($content !== null) {
                 $localDir = __DIR__ . '/../uploads/diets';
                 if (!is_dir($localDir)) @mkdir($localDir, 0777, true);

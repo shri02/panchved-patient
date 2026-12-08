@@ -20,6 +20,33 @@ if (session_status() === PHP_SESSION_NONE) {
 
 require_once __DIR__ . '/database.php';
 
+date_default_timezone_set('Asia/Kolkata');
+
+function parseStatsAppointmentTimestamp($dateStr, $timeStr) {
+    if (empty($dateStr)) {
+        return false;
+    }
+    $timeStr = trim((string)$timeStr);
+    if (empty($timeStr)) {
+        return strtotime($dateStr . ' 23:59:59');
+    }
+
+    $parts = explode('-', $timeStr);
+    $startTime = trim($parts[0]);
+
+    if (!preg_match('/(am|pm)/i', $startTime)) {
+        if (preg_match('/(am|pm)/i', $timeStr, $matches)) {
+            $startTime .= ' ' . strtoupper($matches[1]);
+        }
+    }
+
+    $ts = strtotime($dateStr . ' ' . $startTime);
+    if ($ts === false) {
+        $ts = strtotime($dateStr . ' 23:59:59');
+    }
+    return $ts;
+}
+
 function sendStatsResponse($success, $message, $data = [], $statusCode = 200) {
     http_response_code($statusCode);
     echo json_encode(array_merge([
@@ -190,16 +217,21 @@ try {
     $package = getStatsPackageDetails($connection1, $currentPackageName);
     $packageProgress = calculateStatsPackageProgress($patient, $package);
 
-    // 1. Upcoming consultations count
+    // 1. Upcoming consultations count (only future Scheduled/Upcoming appointments)
     $upcomingCount = 0;
     if (statsTableExists($connection1, 'appointments')) {
-        $stmt = mysqli_prepare($connection1, "SELECT COUNT(*) AS count FROM appointments WHERE patient_id = ? AND status IN ('Scheduled', 'Upcoming')");
+        $stmt = mysqli_prepare($connection1, "SELECT appointment_date, appointment_time FROM appointments WHERE patient_id = ? AND status IN ('Scheduled', 'Upcoming')");
         if ($stmt) {
             mysqli_stmt_bind_param($stmt, 'i', $patientDbId);
             mysqli_stmt_execute($stmt);
             $res = mysqli_stmt_get_result($stmt);
-            $row = mysqli_fetch_assoc($res);
-            $upcomingCount = (int)($row['count'] ?? 0);
+            $now = time();
+            while ($row = mysqli_fetch_assoc($res)) {
+                $ts = parseStatsAppointmentTimestamp($row['appointment_date'] ?? '', $row['appointment_time'] ?? '');
+                if ($ts !== false && $ts > $now) {
+                    $upcomingCount++;
+                }
+            }
             mysqli_stmt_close($stmt);
         }
     }
