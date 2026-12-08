@@ -914,10 +914,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const p2 = dietData.paragraph_2 || (Array.isArray(dietData.paragraphs) ? dietData.paragraphs[1] : '') || dietData.dinacharya || '';
 
     if (dietPlanPara1) {
-      dietPlanPara1.textContent = p1 || 'Personalized dietary recommendations, food preferences, and daily water intake guidelines based on the patient\'s assessment. Restores digestive fire (Agni) and strengthens gastrointestinal lining with bespoke herbal protocols.';
+      dietPlanPara1.textContent = p1 || "Doctor hasn't given a diet plan yet.";
     }
     if (dietPlanPara2) {
-      dietPlanPara2.textContent = p2 || 'A customized daily wellness schedule comprising diet, hydration, physical activity, and Ayurvedic practices as per the doctor\'s protocol. Relieves bloating, improves digestion, boosts vitality and enhances nutrient absorption.';
+      if (p2) {
+        dietPlanPara2.textContent = p2;
+        dietPlanPara2.style.display = '';
+      } else {
+        dietPlanPara2.textContent = '';
+        dietPlanPara2.style.display = 'none';
+      }
     }
 
     // PDF attachment handling

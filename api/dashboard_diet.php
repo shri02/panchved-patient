@@ -276,7 +276,7 @@ try {
         $formattedSize = $fileSize >= 1048576 ? round($fileSize / 1048576, 1) . ' MB' : round($fileSize / 1024, 1) . ' KB';
     }
 
-    $p1 = $notes !== '' ? $notes : 'Follow personalized dietary recommendations as advised by your consulting doctor.';
+    $p1 = $notes !== '' ? $notes : ($hasPdf ? 'Please view or download your assigned diet chart PDF below.' : "Doctor hasn't given a diet plan yet.");
     $p2 = '';
 
     $dietPlanData = [
