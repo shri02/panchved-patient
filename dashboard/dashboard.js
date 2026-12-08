@@ -1762,14 +1762,33 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
+    const formatDateDDMMYYYY = (val) => {
+      if (!val) return '';
+      const s = String(val).trim();
+      const isoMatch = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (isoMatch) {
+        return `${isoMatch[3].padStart(2, '0')}-${isoMatch[2].padStart(2, '0')}-${isoMatch[1]}`;
+      }
+      const d = new Date(s);
+      if (!Number.isNaN(d.getTime())) {
+        const dd = String(d.getDate()).padStart(2, '0');
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const yyyy = d.getFullYear();
+        return `${dd}-${mm}-${yyyy}`;
+      }
+      return s;
+    };
+
     upcomingEventsList.innerHTML = events.map(ev => {
-      const meetLink = ev.meetLink || ev.meet_link || 'https://meet.google.com/abc-xyz-pqrs';
+      const meetLink = String(ev.meetLink || ev.meet_link || '').trim();
+      const hasMeetLink = Boolean(meetLink);
       const status = ev.status || (ev.type === 'workshop' ? 'Enrolled' : 'Confirmed');
 
       if (ev.type === 'consultation') {
         const docName = ev.doctorName || ev.doctor_name || 'Ayurvedic Consultant';
         const docRole = ev.doctorRole || ev.doctor_role || ev.role || ev.expertise || 'Ayurveda Physician';
-        const date = ev.formattedDate || ev.formatted_date || ev.date || ev.appointment_date || 'Scheduled Soon';
+        const rawDate = ev.appointment_date || ev.date || ev.formattedDate || ev.formatted_date || '';
+        const date = formatDateDDMMYYYY(rawDate) || 'Scheduled Soon';
         const time = ev.time || ev.appointment_time || '10:30 AM';
         const agenda = ev.agenda || ev.service_type || 'General Ayurvedic Consultation';
 
@@ -1822,16 +1841,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 </svg>
                 <span><strong>${escapeHtml(time)}</strong></span>
               </div>
+              ${hasMeetLink ? `
               <div class="datetime-strip-item">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <polygon points="23 7 16 12 23 17 23 7"></polygon>
                   <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
                 </svg>
-                <span>Online (Google Meet)</span>
-              </div>
+                <span>Online Video Call</span>
+              </div>` : ''}
             </div>
 
             <div class="upcoming-card-actions">
+              ${hasMeetLink ? `
               <a href="${escapeHtml(meetLink)}" target="_blank" rel="noopener noreferrer" class="btn-join-meet-modal">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                   <polygon points="23 7 16 12 23 17 23 7"></polygon>
@@ -1839,13 +1860,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 </svg>
                 <span>Join Video Call</span>
               </a>
-              <button type="button" class="btn-copy-meet-modal" data-link="${escapeHtml(meetLink)}" title="Copy Google Meet Link">
+              <button type="button" class="btn-copy-meet-modal" data-link="${escapeHtml(meetLink)}" title="Copy Meeting Link">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
                   <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
                 </svg>
                 <span>Copy Link</span>
-              </button>
+              </button>` : ''}
               <a href="../consultation/consultation.html" class="btn-view-section-modal">
                 <span>View in Consultations &rarr;</span>
               </a>
@@ -1857,7 +1878,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const wsTitle = ev.title || ev.workshopTitle || ev.ws_title || 'Ayurveda Interactive Workshop';
         const speaker = (ev.speaker || ev.assign_speaker || ev.instructor || '').trim();
         const speakerRole = (ev.speakerRole || ev.speaker_role || '').trim();
-        const date = ev.formattedDate || ev.formatted_date || ev.date || ev.ws_date || 'Upcoming';
+        const rawDate = ev.date || ev.ws_date || ev.formattedDate || ev.formatted_date || '';
+        const date = formatDateDDMMYYYY(rawDate) || 'Upcoming';
         const time = ev.time || ev.ws_time || '08:00 AM';
         const duration = ev.duration || ev.duration_text || '90 mins';
         const about = ev.about || ev.subtitle || ev.ws_about || ev.ws_subtitle || '';
@@ -1921,6 +1943,7 @@ document.addEventListener('DOMContentLoaded', () => {
             </div>
 
             <div class="upcoming-card-actions">
+              ${hasMeetLink ? `
               <a href="${escapeHtml(meetLink)}" target="_blank" rel="noopener noreferrer" class="btn-join-meet-modal">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                   <polygon points="23 7 16 12 23 17 23 7"></polygon>
@@ -1928,13 +1951,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 </svg>
                 <span>Join Workshop</span>
               </a>
-              <button type="button" class="btn-copy-meet-modal" data-link="${escapeHtml(meetLink)}" title="Copy Google Meet Link">
+              <button type="button" class="btn-copy-meet-modal" data-link="${escapeHtml(meetLink)}" title="Copy Meeting Link">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
                   <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
                 </svg>
                 <span>Copy Link</span>
-              </button>
+              </button>` : ''}
               <a href="../courses/courses.html#my-workshops" class="btn-view-section-modal">
                 <span>View in My Workshops &rarr;</span>
               </a>
@@ -1969,6 +1992,7 @@ document.addEventListener('DOMContentLoaded', () => {
                   id: app.id || app.appointment_id,
                   doctorName: app.doctor_name,
                   doctorRole: app.doctor_role || app.role || app.expertise,
+                  appointment_date: app.appointment_date,
                   formattedDate: app.formatted_date || app.appointment_date,
                   time: app.appointment_time,
                   agenda: app.agenda || app.service_type,
