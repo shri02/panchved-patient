@@ -245,49 +245,8 @@ if ($isSuccess && $connection1) {
                 @mysqli_stmt_close($insPpkg);
             }
 
-            $insAppt = @mysqli_prepare($connection1, "INSERT INTO appointments 
-                (appointment_id, patient_id, patient_name, doctor_id, doctor_name, package_name, appointment_date, appointment_time, duration, service_type, agenda, status, created_at, updated_at) 
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, '45 min', 'Package Consultation', ?, 'Scheduled', NOW(), NOW())");
-            if ($insAppt) {
-                $agendaTxt = "Package Enrollment for {$cleanPkgName} (Txn: {$txnid})";
-                @mysqli_stmt_bind_param($insAppt, "sisisssss", $appointmentCode, $patientDbId, $patientFullName, $doctorDbId, $doctorName, $cleanPkgName, $apptDate, $apptTime, $agendaTxt);
-                @mysqli_stmt_execute($insAppt);
-                $newApptId = mysqli_insert_id($connection1);
-                @mysqli_stmt_close($insAppt);
-                if ($newApptId > 0) {
-                    $chkBookedBy = @mysqli_query($connection1, "SHOW COLUMNS FROM `appointments` LIKE 'booked_by'");
-                    if ($chkBookedBy && mysqli_num_rows($chkBookedBy) > 0) {
-                        @mysqli_query($connection1, "UPDATE `appointments` SET `booked_by` = 'Patient' WHERE `id` = {$newApptId}");
-                    }
-                }
-
-                recordActivity(
-                    $connection1,
-                    'Consultation',
-                    'consultation.booked',
-                    "Patient {$patientFullName} booked consultation {$appointmentCode} with Dr. {$doctorName} on {$displayApptDate} at {$apptTime}",
-                    'Consultation',
-                    $patientDbId ?: null,
-                    $appointmentCode,
-                    [
-                        'appointment_id' => $appointmentCode,
-                        'patient_id' => $patientDbId,
-                        'patient_name' => $patientFullName,
-                        'doctor_name' => $doctorName,
-                        'doctor_id' => $doctorDbId,
-                        'appointment_date' => $apptDate,
-                        'appointment_time' => $apptTime,
-                        'amount' => $amount,
-                        'txnid' => $txnid
-                    ],
-                    'Patient',
-                    $patientDbId,
-                    $patientFullName
-                );
-            }
-
             if ($patientDbId > 0) {
-                @mysqli_query($connection1, "UPDATE patients SET package_name = '" . mysqli_real_escape_string($connection1, $cleanPkgName) . "', total_appointments = total_appointments + 1, status = 'Ongoing' WHERE id = $patientDbId");
+                @mysqli_query($connection1, "UPDATE patients SET package_name = '" . mysqli_real_escape_string($connection1, $cleanPkgName) . "', status = 'Ongoing' WHERE id = $patientDbId");
             }
 
             recordActivity(

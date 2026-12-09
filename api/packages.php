@@ -904,24 +904,8 @@ if ($requestMethod === 'POST') {
             mysqli_stmt_close($pkgStmt);
         }
 
-        // 4. Generate unique Appointment ID (e.g. APT-20260930-842 or ABC-492)
-        $appointmentCode = 'APT-' . date('Ymd') . '-' . rand(100, 999);
+        // 4. Generate unique Booking ID
         $bookingIdNumber = rand(100000, 999999);
-
-        // 5. Insert Scheduled Appointment into `appointments` table
-        $insertApptQuery = "INSERT INTO appointments (appointment_id, patient_id, patient_name, doctor_id, doctor_name, package_name, appointment_date, appointment_time, duration, service_type, agenda, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Package Consultation', ?, 'Scheduled', NOW(), NOW())";
-        if ($aStmt = mysqli_prepare($connection1, $insertApptQuery)) {
-            mysqli_stmt_bind_param($aStmt, "sisissssss", $appointmentCode, $patientDbId, $patientName, $doctorDbId, $doctorName, $packageName, $appointmentDate, $appointmentTime, $duration, $agenda);
-            mysqli_stmt_execute($aStmt);
-            $newApptId = mysqli_insert_id($connection1);
-            mysqli_stmt_close($aStmt);
-            if ($newApptId > 0) {
-                $chkBookedBy = @mysqli_query($connection1, "SHOW COLUMNS FROM `appointments` LIKE 'booked_by'");
-                if ($chkBookedBy && mysqli_num_rows($chkBookedBy) > 0) {
-                    @mysqli_query($connection1, "UPDATE `appointments` SET `booked_by` = 'Patient' WHERE `id` = {$newApptId}");
-                }
-            }
-        }
 
         // 6. Store in `patient_packages` table for "My Packages" section
         $bookingCode = '#' . $bookingIdNumber;
@@ -988,30 +972,9 @@ if ($requestMethod === 'POST') {
             $patName
         );
 
-        recordActivity(
-            $connection1,
-            'Consultation',
-            'consultation.booked',
-            "Scheduled package consultation {$appointmentCode} for {$patName} with Dr. {$doctorName} ({$packageName})",
-            'Consultation',
-            $patientDbId ?: null,
-            $appointmentCode,
-            [
-                'appointment_id' => $appointmentCode,
-                'package_name' => $packageName,
-                'patient_name' => $patName,
-                'doctor_name' => $doctorName,
-                'appointment_date' => $appointmentDate,
-                'appointment_time' => $appointmentTime
-            ],
-            'Patient',
-            $patId,
-            $patName
-        );
-
-        sendJsonResponse(true, 'Package consultation booked and package enrolled successfully!', [
+        sendJsonResponse(true, 'Package enrolled successfully!', [
             'booking_id' => '#' . $bookingIdNumber,
-            'appointment_id' => $appointmentCode,
+            'appointment_id' => null,
             'package_name' => $packageName,
             'doctor_name' => $doctorName,
             'doctor_role' => $doctorRole,
