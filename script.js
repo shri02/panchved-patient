@@ -2935,13 +2935,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const openSupportModal = () => {
     if (!loginSupportModal) return;
-    loginSupportModal.classList.add("active");
+    loginSupportModal.classList.add("open");
     loginSupportModal.setAttribute("aria-hidden", "false");
   };
 
   const closeSupportModal = () => {
     if (!loginSupportModal) return;
-    loginSupportModal.classList.remove("active");
+    loginSupportModal.classList.remove("open");
     loginSupportModal.setAttribute("aria-hidden", "true");
   };
 
@@ -2960,7 +2960,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && loginSupportModal && loginSupportModal.classList.contains("active")) {
+    if (e.key === "Escape" && loginSupportModal && loginSupportModal.classList.contains("open")) {
       closeSupportModal();
     }
   });
