@@ -935,11 +935,15 @@
           </div>
         </div>
 
-        <!-- Row 2: Blood Pressure & Sugar (2 Columns) -->
+        <!-- Row 2: Blood Pressure (Systolic / Diastolic) & Sugar -->
         <div class="form-fields-grid-2">
           <div class="form-field-group">
-            <label for="readingBP" class="form-field-label">Blood Pressure (mm Hg)<span class="required-star">*</span></label>
-            <input type="text" id="readingBP" name="bp" class="form-field-input" placeholder="Eg. 120/80" inputmode="numeric" autocomplete="off" />
+            <label class="form-field-label">Blood Pressure (mm Hg)<span class="required-star">*</span></label>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <input type="text" id="readingBPSystolic" name="bp_systolic" class="form-field-input" placeholder="Systolic (120)" inputmode="numeric" autocomplete="off" aria-label="Systolic Blood Pressure" />
+              <span style="font-weight: 700; color: #64748b;">/</span>
+              <input type="text" id="readingBPDiastolic" name="bp_diastolic" class="form-field-input" placeholder="Diastolic (80)" inputmode="numeric" autocomplete="off" aria-label="Diastolic Blood Pressure" />
+            </div>
           </div>
           <div class="form-field-group">
             <label for="readingSugar" class="form-field-label">Sugar (mg/dL)<span class="required-star">*</span></label>

@@ -364,7 +364,12 @@ try {
         $abdomen = $cleanNumber($data['abdomen'] ?? null);
         $sugar = $cleanNumber($data['sugar'] ?? null);
 
+        $rawSys = trim((string)($data['bp_systolic'] ?? ''));
+        $rawDia = trim((string)($data['bp_diastolic'] ?? ''));
         $rawBp = trim((string)($data['bp'] ?? ''));
+        if ($rawSys !== '' && $rawDia !== '') {
+            $rawBp = preg_replace('/\D/', '', $rawSys) . '/' . preg_replace('/\D/', '', $rawDia);
+        }
         $bp = null;
         if ($rawBp !== '') {
             $cleanBp = preg_replace('/[^\d\/]/', '', $rawBp);
@@ -373,7 +378,7 @@ try {
             } elseif (preg_match('/^\d{2,3}$/', $cleanBp)) {
                 $bp = $cleanBp;
             } else {
-                sendMetricsResponse(false, 'Invalid Blood Pressure format. Use format like 120/80.', [], 400);
+                sendMetricsResponse(false, 'Invalid Blood Pressure format. Use Systolic / Diastolic like 120 / 80.', [], 400);
             }
         }
 

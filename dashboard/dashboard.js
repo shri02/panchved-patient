@@ -745,10 +745,18 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   // Attach restriction handlers to health reading inputs
+  const restrictIntegerInput = (inputEl) => {
+    if (!inputEl) return;
+    inputEl.addEventListener('input', () => {
+      const cleaned = inputEl.value.replace(/\D/g, '').slice(0, 3);
+      if (inputEl.value !== cleaned) inputEl.value = cleaned;
+    });
+  };
   restrictDecimalInput(document.getElementById('readingWeight'));
   restrictDecimalInput(document.getElementById('readingAbdomen'));
   restrictDecimalInput(document.getElementById('readingSugar'));
-  restrictBpInput(document.getElementById('readingBP'));
+  restrictIntegerInput(document.getElementById('readingBPSystolic'));
+  restrictIntegerInput(document.getElementById('readingBPDiastolic'));
 
   // Handle Reading Form Submission & Save to MySQL Database
   if (readingForm) {
@@ -758,8 +766,15 @@ document.addEventListener('DOMContentLoaded', () => {
       const dateInput = document.getElementById('readingDate')?.value.trim();
       const weightInput = document.getElementById('readingWeight')?.value.trim();
       const abdomenInput = document.getElementById('readingAbdomen')?.value.trim();
-      const bpInput = document.getElementById('readingBP')?.value.trim();
+      const bpSysInput = document.getElementById('readingBPSystolic')?.value.trim() || '';
+      const bpDiaInput = document.getElementById('readingBPDiastolic')?.value.trim() || '';
+      const bpInput = (bpSysInput && bpDiaInput) ? `${bpSysInput}/${bpDiaInput}` : (bpSysInput || bpDiaInput || '');
       const sugarInput = document.getElementById('readingSugar')?.value.trim();
+
+      if ((bpSysInput && !bpDiaInput) || (!bpSysInput && bpDiaInput)) {
+        showToast('Please enter both Systolic and Diastolic Blood Pressure values.', true);
+        return;
+      }
 
       const todayStr = new Date().toISOString().split('T')[0];
       const targetDate = dateInput || todayStr;
@@ -809,6 +824,8 @@ document.addEventListener('DOMContentLoaded', () => {
           weight: weightInput || null,
           abdomen: abdomenInput || null,
           bp: bpInput || null,
+          bp_systolic: bpSysInput || null,
+          bp_diastolic: bpDiaInput || null,
           sugar: sugarInput || null
         };
 
