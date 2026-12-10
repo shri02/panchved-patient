@@ -50,6 +50,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const prescriptionModal = document.getElementById('prescriptionModal');
   const closePrescriptionModalBtn = document.getElementById('closePrescriptionModalBtn');
   const btnPrintPrescription = document.getElementById('btnPrintPrescription');
+  const btnDownloadPrescription = document.getElementById('btnDownloadPrescription');
 
   // Modal 3: Online Ayurved Consultation Booking Modal
   const consultationModal = document.getElementById('consultationModal');
@@ -1259,15 +1260,21 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  const triggerPrescriptionPrintOrPdf = () => {
+    const prevTitle = document.title;
+    const pName = (document.getElementById('rxPatientName')?.textContent || 'Patient').trim().replace(/\s+/g, '_');
+    const pDate = (document.getElementById('rxDate')?.textContent || '').trim().replace(/[\/\s:]+/g, '-');
+    document.title = `Prescription_${pName}${pDate ? '_' + pDate : ''}`;
+    window.print();
+    setTimeout(() => { document.title = prevTitle; }, 500);
+  };
+
   if (btnPrintPrescription) {
-    btnPrintPrescription.addEventListener('click', () => {
-      const prevTitle = document.title;
-      const pName = (document.getElementById('rxPatientName')?.textContent || 'Patient').trim().replace(/\s+/g, '_');
-      const pDate = (document.getElementById('rxDate')?.textContent || '').trim().replace(/[\/\s:]+/g, '-');
-      document.title = `Prescription_${pName}${pDate ? '_' + pDate : ''}`;
-      window.print();
-      setTimeout(() => { document.title = prevTitle; }, 500);
-    });
+    btnPrintPrescription.addEventListener('click', triggerPrescriptionPrintOrPdf);
+  }
+
+  if (btnDownloadPrescription) {
+    btnDownloadPrescription.addEventListener('click', triggerPrescriptionPrintOrPdf);
   }
 
   // ========================================================

@@ -20,7 +20,17 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+set_error_handler(function($errno, $errstr, $errfile, $errline) {
+    if (!(error_reporting() & $errno)) {
+        return false;
+    }
+    throw new \ErrorException($errstr, 0, $errno, $errfile, $errline);
+});
+
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+
 require_once __DIR__ . '/database.php';
+date_default_timezone_set('Asia/Kolkata');
 
 function sendMetricsResponse($success, $message, $data = [], $statusCode = 200) {
     http_response_code($statusCode);
@@ -339,6 +349,10 @@ try {
 
         $rawDate = trim((string)($data['date'] ?? ''));
         $date = ($rawDate !== '' && strtotime($rawDate) !== false) ? date('Y-m-d', strtotime($rawDate)) : date('Y-m-d');
+        $todayDate = date('Y-m-d');
+        if ($date > $todayDate) {
+            sendMetricsResponse(false, 'Cannot record health metrics for future dates.', [], 400);
+        }
 
         $cleanNumber = static function ($value) {
             if ($value === null || $value === '') return null;
@@ -367,11 +381,10 @@ try {
             sendMetricsResponse(false, 'Please enter at least one health metric parameter.', [], 400);
         }
 
-        // Check if already added today
-        $todayDate = date('Y-m-d');
+        // Check if already added for this specific date (1 reading per day, allows previous days)
         $checkSql = "SELECT id, recorded_date, created_at FROM health_metrics 
                      WHERE ((patient_id = ? AND ? > 0) OR (patient_phone = ? AND ? <> ''))
-                       AND (recorded_date = ? OR DATE(created_at) = CURDATE() OR recorded_date = CURDATE())
+                       AND recorded_date = ?
                      LIMIT 1";
         $checkStmt = mysqli_prepare($connection1, $checkSql);
         if ($checkStmt) {
@@ -380,7 +393,10 @@ try {
             $checkRes = mysqli_stmt_get_result($checkStmt);
             if ($checkRes && ($existingRow = mysqli_fetch_assoc($checkRes))) {
                 mysqli_stmt_close($checkStmt);
-                sendMetricsResponse(false, 'You have already recorded your health metrics for today.', [
+                $msg = ($date === $todayDate)
+                    ? 'You have already recorded your health metrics for today.'
+                    : "Health metrics have already been recorded for {$date}.";
+                sendMetricsResponse(false, $msg, [
                     'already_recorded' => true,
                     'recorded_date' => $existingRow['recorded_date'] ?? $date
                 ], 400);
@@ -405,7 +421,7 @@ try {
             'date' => $date,
             'metrics' => $resultData['latest'],
             'graphs' => $resultData['graphs'],
-            'has_recorded_today' => true,
+            'has_recorded_today' => $resultData['has_recorded_today'],
             'recorded_dates' => $resultData['recorded_dates'] ?? [$date]
         ]);
     }
@@ -421,8 +437,12 @@ try {
         'today_date' => $resultData['today_date']
     ]);
 
-} catch (Throwable $e) {
-    sendMetricsResponse(false, 'Error loading health metrics: ' . $e->getMessage(), [
+} catch (mysqli_sql_exception $e) {
+    sendMetricsResponse(false, 'Database error: ' . $e->getMessage(), [
+        'error_type' => 'mysqli_sql_exception',
+        'error_code' => $e->getCode(),
+        'sqlstate' => method_exists($e, 'getSqlState') ? $e->getSqlState() : null,
+        'error_details' => $e->getMessage(),
         'metrics' => [
             'weight' => null, 'weight_raw' => null,
             'abdomen' => null, 'abdomen_raw' => null,
@@ -432,5 +452,21 @@ try {
         'graphs' => [],
         'has_recorded_today' => false,
         'recorded_dates' => []
-    ], 200);
+    ], 500);
+} catch (Throwable $e) {
+    sendMetricsResponse(false, 'Error loading health metrics: ' . $e->getMessage(), [
+        'error_type' => get_class($e),
+        'error_code' => $e->getCode(),
+        'sqlstate' => null,
+        'error_details' => $e->getMessage(),
+        'metrics' => [
+            'weight' => null, 'weight_raw' => null,
+            'abdomen' => null, 'abdomen_raw' => null,
+            'bp' => null,
+            'sugar' => null, 'sugar_raw' => null
+        ],
+        'graphs' => [],
+        'has_recorded_today' => false,
+        'recorded_dates' => []
+    ], 500);
 }

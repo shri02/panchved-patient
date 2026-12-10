@@ -491,7 +491,7 @@ document.addEventListener('DOMContentLoaded', () => {
         </svg>
         <span>Reading Added Today</span>
       `;
-      addReadingBtn.title = 'You have already recorded your health metrics for today. Only one reading per day is allowed.';
+      addReadingBtn.title = 'Today’s reading is recorded — click to add a reading for a previous date.';
     } else {
       addReadingBtn.classList.remove('already-added');
       addReadingBtn.innerHTML = '<span>Add New Reading</span>';
@@ -537,21 +537,23 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Modal Dialog Handlers for Add New Reading
   const openReadingModal = () => {
-    if (cachedDashboardData?.has_recorded_today) {
-      showToast('You have already recorded your health metrics for today. Only one reading per day is allowed.', true);
-      return;
-    }
-
     if (readingModalOverlay) {
       readingModalOverlay.style.display = 'flex';
       document.body.style.overflow = 'hidden';
-      // Default to today's date if empty and restrict future dates
+      // Default to today's date (or yesterday if today is already recorded) and restrict future dates
       const readingDateInput = document.getElementById('readingDate');
-      const todayStr = new Date().toISOString().split('T')[0];
+      const now = new Date();
+      const todayStr = now.toISOString().split('T')[0];
       if (readingDateInput) {
         readingDateInput.max = todayStr;
         if (!readingDateInput.value) {
-          readingDateInput.value = todayStr;
+          if (cachedDashboardData?.has_recorded_today) {
+            const yesterday = new Date(now);
+            yesterday.setDate(yesterday.getDate() - 1);
+            readingDateInput.value = yesterday.toISOString().split('T')[0];
+          } else {
+            readingDateInput.value = todayStr;
+          }
         }
         checkDateAvailability(readingDateInput.value);
       }
@@ -873,7 +875,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 cachedDashboardData.recorded_dates.push(targetDate);
               }
             }
-            updateAddReadingButtonState(true);
+            updateAddReadingButtonState(Boolean(resData.has_recorded_today));
 
             showToast('Health reading recorded successfully!');
 
@@ -884,13 +886,15 @@ document.addEventListener('DOMContentLoaded', () => {
           } else {
             if (resData.already_recorded) {
               if (cachedDashboardData) {
-                cachedDashboardData.has_recorded_today = true;
+                if (resData.recorded_date === todayStr) {
+                  cachedDashboardData.has_recorded_today = true;
+                }
                 if (resData.recorded_date && cachedDashboardData.recorded_dates && !cachedDashboardData.recorded_dates.includes(resData.recorded_date)) {
                   cachedDashboardData.recorded_dates.push(resData.recorded_date);
                 }
               }
-              updateAddReadingButtonState(true);
-              closeReadingModal();
+              updateAddReadingButtonState(Boolean(cachedDashboardData?.has_recorded_today));
+              checkDateAvailability(targetDate);
             }
             showToast(resData.message || 'Failed to record health reading.', true);
           }
