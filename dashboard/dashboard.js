@@ -1883,6 +1883,39 @@ document.addEventListener('DOMContentLoaded', () => {
             </div>
           </div>
         `;
+      } else if (ev.type === 'message') {
+        const senderName = ev.senderName || 'Doctor';
+        const unreadCount = Number(ev.unreadCount || 1);
+        const initials = senderName.replace(/^(Dr\.|Dr)\s*/i, '').trim().split(/\s+/).slice(0, 2).map(p => p[0]?.toUpperCase() || '').join('') || 'DR';
+        return `
+          <div class="upcoming-event-card">
+            <div class="upcoming-card-top">
+              <div class="event-pill" style="background: #fef2f2; color: #b91c1c;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                </svg>
+                <span>Unread Message</span>
+              </div>
+              <span class="event-status-badge" style="background: #dc2626; color: #ffffff;">${unreadCount} New</span>
+            </div>
+
+            <div class="upcoming-card-main">
+              <div class="upcoming-avatar-badge">
+                <span>${escapeHtml(initials)}</span>
+              </div>
+              <div class="upcoming-entity-info">
+                <h4 class="upcoming-entity-name">${escapeHtml(senderName)}</h4>
+                <p class="upcoming-entity-role">You have ${unreadCount} unread message${unreadCount > 1 ? 's' : ''} waiting in your inbox.</p>
+              </div>
+            </div>
+
+            <div class="upcoming-card-actions">
+              <a href="../chat/chat.html?doctor_id=${encodeURIComponent(ev.id || '')}" class="btn-view-section-modal">
+                <span>Open Messages &rarr;</span>
+              </a>
+            </div>
+          </div>
+        `;
       } else {
         // Workshop card
         const wsTitle = ev.title || ev.workshopTitle || ev.ws_title || 'Ayurveda Interactive Workshop';
@@ -2042,6 +2075,29 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       } catch (err) {
         console.warn('Notice: Workshops check error', err);
+      }
+
+      // 3. Fetch unread messages
+      try {
+        const msgUrl = `../api/dashboard_alerts.php${params.toString() ? `?${params.toString()}` : ''}`;
+        const mRes = await fetch(msgUrl);
+        if (mRes.ok) {
+          const mData = await mRes.json();
+          if (mData.success && mData.unread_messages && Array.isArray(mData.unread_messages.threads)) {
+            mData.unread_messages.threads.forEach(t => {
+              if (Number(t.unread_count || 0) > 0) {
+                upcomingEvents.push({
+                  type: 'message',
+                  id: t.doctor_id,
+                  senderName: t.sender_name,
+                  unreadCount: t.unread_count
+                });
+              }
+            });
+          }
+        }
+      } catch (err) {
+        console.warn('Notice: Unread messages check error', err);
       }
 
       if (upcomingEvents.length > 0) {
