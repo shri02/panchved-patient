@@ -301,6 +301,97 @@
           </div>
 
           <!-- Row 4: Action Button (Aligned to Right) -->
+          <!-- Prakurti Parikshan (Ayurveda Profile) Section -->
+          <div class="profile-section-divider" style="margin: 22px 0 18px;"></div>
+          <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
+            <h3 style="margin: 0; font-size: 1.05rem; font-weight: 700; color: #25231f;">Prakurti Analysis</h3>
+            <span id="profilePrakrutiBadge" style="padding: 4px 12px; border-radius: 999px; background: #faf6ee; border: 1px solid #d6cbb8; color: #723f1e; font-size: 0.8rem; font-weight: 700;">--</span>
+          </div>
+
+          <div class="profile-fields-row">
+            <div class="profile-field-group">
+              <label for="profileAppetite" class="profile-field-label">Appetite</label>
+              <select id="profileAppetite" name="appetite" class="profile-input-field profile-select-field">
+                <option value="">Select Appetite</option>
+                <option value="irregular">Irregular (Vata)</option>
+                <option value="strong">Strong / Sharp (Pitta)</option>
+                <option value="mild">Mild / Slow (Kapha)</option>
+              </select>
+            </div>
+            <div class="profile-field-group">
+              <label for="profileSleepType" class="profile-field-label">Sleep Type</label>
+              <select id="profileSleepType" name="sleep_type" class="profile-input-field profile-select-field">
+                <option value="">Select Sleep Type</option>
+                <option value="light">Light / Disturbed (Vata)</option>
+                <option value="moderate">Moderate (Pitta)</option>
+                <option value="deep">Deep / Heavy (Kapha)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="profile-fields-row">
+            <div class="profile-field-group">
+              <label for="profileSkinType" class="profile-field-label">Skin Type</label>
+              <select id="profileSkinType" name="skin_type" class="profile-input-field profile-select-field">
+                <option value="">Select Skin Type</option>
+                <option value="dry_rough">Dry / Rough (Vata)</option>
+                <option value="warm_sensitive">Warm / Sensitive (Pitta)</option>
+                <option value="soft_smooth">Soft / Smooth / Oily (Kapha)</option>
+              </select>
+            </div>
+            <div class="profile-field-group">
+              <label for="profileHairType" class="profile-field-label">Hair Type</label>
+              <select id="profileHairType" name="hair_type" class="profile-input-field profile-select-field">
+                <option value="">Select Hair Type</option>
+                <option value="dry_frizzy">Dry / Frizzy (Vata)</option>
+                <option value="fine_soft">Fine / Soft (Pitta)</option>
+                <option value="thick_dense">Thick / Dense (Kapha)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="profile-fields-row">
+            <div class="profile-field-group">
+              <label for="profileBowelMovement" class="profile-field-label">Bowel Movement</label>
+              <select id="profileBowelMovement" name="bowel_movement" class="profile-input-field profile-select-field">
+                <option value="">Select Bowel Movement</option>
+                <option value="irregular_constipation">Irregular / Constipation (Vata)</option>
+                <option value="regular_frequent">Regular / Frequent (Pitta)</option>
+                <option value="slow_heavy">Slow / Heavy (Kapha)</option>
+              </select>
+            </div>
+            <div class="profile-field-group">
+              <label for="profileStressResponse" class="profile-field-label">Stress Response</label>
+              <select id="profileStressResponse" name="stress_response" class="profile-input-field profile-select-field">
+                <option value="">Select Stress Response</option>
+                <option value="anxiety_worry">Anxiety / Worry (Vata)</option>
+                <option value="irritability_anger">Irritability / Anger (Pitta)</option>
+                <option value="calm_withdrawn">Calm / Withdrawn (Kapha)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="profile-fields-row">
+            <div class="profile-field-group">
+              <label for="profileBodyTemperature" class="profile-field-label">Body Temperature</label>
+              <select id="profileBodyTemperature" name="body_temperature" class="profile-input-field profile-select-field">
+                <option value="">Select Body Temperature</option>
+                <option value="cold_hands_feet">Cold Hands &amp; Feet (Vata)</option>
+                <option value="feels_hot">Feels Hot Easily (Pitta)</option>
+                <option value="cool_comfortable">Cool &amp; Comfortable (Kapha)</option>
+              </select>
+            </div>
+            <div class="profile-field-group">
+              <label for="profilePhysicalActivity" class="profile-field-label">Physical Activity</label>
+              <select id="profilePhysicalActivity" name="physical_activity" class="profile-input-field profile-select-field">
+                <option value="">Select Physical Activity</option>
+                <option value="variable_restless">Variable / Restless (Vata)</option>
+                <option value="active_intense">Active / Intense (Pitta)</option>
+                <option value="steady_relaxed">Steady / Relaxed (Kapha)</option>
+              </select>
+            </div>
+          </div>
+
           <div class="profile-form-actions">
             <button type="submit" class="btn-update-profile" id="updateProfileBtn">
               <span>Update</span>

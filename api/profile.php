@@ -88,7 +88,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' || (isset($_GET['action']) && $_GET['ac
 
     // A. Query `patients` table by phone, email or patient_id
     if (!empty($phone) || !empty($phoneDigits) || !empty($email) || !empty($patientId)) {
-        $pQuery = "SELECT id, patient_id, patient_profile, full_name, dob, age, height, weight, phone_number, gender, email, blood_group, emergency_contact, address, package_name, total_appointments, status, created_at, updated_at FROM patients WHERE (phone_number != '' AND (phone_number = ? OR phone_number = ?)) OR (email != '' AND email = ?) OR (patient_id != '' AND patient_id = ?) LIMIT 1";
+        $pQuery = "SELECT * FROM patients WHERE (phone_number != '' AND (phone_number = ? OR phone_number = ?)) OR (email != '' AND email = ?) OR (patient_id != '' AND patient_id = ?) LIMIT 1";
         if ($stmt = mysqli_prepare($connection1, $pQuery)) {
             mysqli_stmt_bind_param($stmt, "ssss", $phone, $phoneDigits, $email, $patientId);
             mysqli_stmt_execute($stmt);
@@ -121,7 +121,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' || (isset($_GET['action']) && $_GET['ac
             mysqli_stmt_close($uStmt);
         }
     } elseif ($user && !$patient) {
-        $pQuery = "SELECT id, patient_id, patient_profile, full_name, dob, age, height, weight, phone_number, gender, email, blood_group, emergency_contact, address, package_name, total_appointments, status, created_at, updated_at FROM patients WHERE (phone_number != '' AND (phone_number = ? OR phone_number = ?)) OR (email != '' AND email = ?) LIMIT 1";
+        $pQuery = "SELECT * FROM patients WHERE (phone_number != '' AND (phone_number = ? OR phone_number = ?)) OR (email != '' AND email = ?) LIMIT 1";
         if ($stmt = mysqli_prepare($connection1, $pQuery)) {
             mysqli_stmt_bind_param($stmt, "sss", $user['phone_number'], $phoneDigits, $user['email']);
             mysqli_stmt_execute($stmt);
@@ -184,6 +184,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' || (isset($_GET['action']) && $_GET['ac
         'total_appointments' => (int)($patient['total_appointments'] ?? 0),
         'status' => $patient['status'] ?? 'Ongoing',
         'created_at' => $patient['created_at'] ?? '',
+        'appetite' => $patient['appetite'] ?? '',
+        'sleep_type' => $patient['sleep_type'] ?? '',
+        'skin_type' => $patient['skin_type'] ?? '',
+        'hair_type' => $patient['hair_type'] ?? '',
+        'bowel_movement' => $patient['bowel_movement'] ?? '',
+        'stress_response' => $patient['stress_response'] ?? '',
+        'body_temperature' => $patient['body_temperature'] ?? '',
+        'physical_activity' => $patient['physical_activity'] ?? '',
         'updated_at' => $patient['updated_at'] ?? ''
     ];
 
@@ -529,6 +537,73 @@ if ($action === 'update_profile') {
         mysqli_stmt_close($pStmt);
     }
 
+    // Update Prakurti traits & recompute patient_profile if provided
+    $prakurtiCols = [
+        'appetite' => trim((string)($data['appetite'] ?? '')),
+        'sleep_type' => trim((string)($data['sleep_type'] ?? $data['sleepType'] ?? '')),
+        'skin_type' => trim((string)($data['skin_type'] ?? $data['skinType'] ?? '')),
+        'hair_type' => trim((string)($data['hair_type'] ?? $data['hairType'] ?? '')),
+        'bowel_movement' => trim((string)($data['bowel_movement'] ?? $data['bowelMovement'] ?? '')),
+        'stress_response' => trim((string)($data['stress_response'] ?? $data['stressResponse'] ?? '')),
+        'body_temperature' => trim((string)($data['body_temperature'] ?? $data['bodyTemperature'] ?? '')),
+        'physical_activity' => trim((string)($data['physical_activity'] ?? $data['physicalActivity'] ?? ''))
+    ];
+    $hasPrakurtiInput = count(array_filter($prakurtiCols, fn($v) => $v !== '')) > 0;
+    $computedProfileType = $existingPatient['patient_profile'] ?? '';
+
+    if ($hasPrakurtiInput) {
+        $vScore = 0; $pScore = 0; $kScore = 0;
+        $vMap = ['irregular', 'light', 'disturbed', 'dry_rough', 'dry_frizzy', 'irregular_constipation', 'anxiety_worry', 'cold_hands_feet', 'variable_restless'];
+        $pMap = ['strong', 'very_good', 'moderate', 'owl', 'warm_sensitive', 'sensitive', 'fine_soft', 'thinning', 'regular_frequent', 'loose_urgent', 'irritability_anger', 'feels_hot', 'active_intense'];
+        $kMap = ['mild', 'poor', 'deep', 'soft_smooth', 'soft_moist', 'oily', 'thick_dense', 'thick_wavy', 'slow_heavy', 'calm_withdrawn', 'cool_comfortable', 'steady_relaxed'];
+        foreach ($prakurtiCols as $val) {
+            if ($val === '') continue;
+            if (in_array($val, $vMap, true) || $val === 'vata') $vScore++;
+            elseif (in_array($val, $pMap, true) || $val === 'pitta') $pScore++;
+            elseif (in_array($val, $kMap, true) || $val === 'kapha') $kScore++;
+        }
+        $maxS = max($vScore, $pScore, $kScore);
+        if ($maxS > 0) {
+            if ($vScore === $maxS && $pScore === $maxS) $computedProfileType = 'Vata-Pitta Prakruti';
+            elseif ($pScore === $maxS && $kScore === $maxS) $computedProfileType = 'Pitta-Kapha Prakruti';
+            elseif ($vScore === $maxS && $kScore === $maxS) $computedProfileType = 'Vata-Kapha Prakruti';
+            elseif ($vScore === $maxS) $computedProfileType = 'Vataj Prakruti';
+            elseif ($pScore === $maxS) $computedProfileType = 'Pittaj Prakruti';
+            else $computedProfileType = 'Kaphaj Prakruti';
+        }
+
+        $existingPatCols = [];
+        $colQ = @mysqli_query($connection1, "SHOW COLUMNS FROM `patients`");
+        if ($colQ) {
+            while ($cRow = mysqli_fetch_assoc($colQ)) $existingPatCols[$cRow['Field']] = true;
+        }
+        $sets = [];
+        $types = '';
+        $vals = [];
+        if (!empty($existingPatCols['patient_profile']) && $computedProfileType !== '') {
+            $sets[] = "`patient_profile` = ?";
+            $types .= 's';
+            $vals[] = $computedProfileType;
+        }
+        foreach ($prakurtiCols as $col => $val) {
+            if ($val !== '' && !empty($existingPatCols[$col])) {
+                $sets[] = "`{$col}` = ?";
+                $types .= 's';
+                $vals[] = $val;
+            }
+        }
+        if (!empty($sets) && !empty($existingPatient['id'])) {
+            $types .= 'i';
+            $vals[] = (int)$existingPatient['id'];
+            $prSql = "UPDATE `patients` SET " . implode(', ', $sets) . " WHERE `id` = ? LIMIT 1";
+            if ($prStmt = mysqli_prepare($connection1, $prSql)) {
+                mysqli_stmt_bind_param($prStmt, $types, ...$vals);
+                mysqli_stmt_execute($prStmt);
+                mysqli_stmt_close($prStmt);
+            }
+        }
+    }
+
     // 2. Update in `users` table
     $updateUser = "UPDATE users SET full_name = ?, phone_number = ?, email = ?, updated_at = NOW() WHERE phone_number = ? OR phone_number = ? OR email = ? OR email = ? LIMIT 1";
     $uStmt = mysqli_prepare($connection1, $updateUser);
@@ -590,7 +665,16 @@ sendJsonResponse(true, 'Profile updated successfully!', [
         'patient_id' => $savedPatientId,
         'full_name' => $fullName,
         'dob' => $mysqlDob,
+        'patient_profile' => $computedProfileType,
         'dob_formatted' => date('d/m/Y', strtotime($mysqlDob)),
+        'appetite' => $prakurtiCols['appetite'],
+        'sleep_type' => $prakurtiCols['sleep_type'],
+        'skin_type' => $prakurtiCols['skin_type'],
+        'hair_type' => $prakurtiCols['hair_type'],
+        'bowel_movement' => $prakurtiCols['bowel_movement'],
+        'stress_response' => $prakurtiCols['stress_response'],
+        'body_temperature' => $prakurtiCols['body_temperature'],
+        'physical_activity' => $prakurtiCols['physical_activity'],
         'age' => $age,
         'gender' => $gender,
         'phone_number' => $phoneDigits,

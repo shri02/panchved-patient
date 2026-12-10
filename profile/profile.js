@@ -277,6 +277,25 @@ document.addEventListener('DOMContentLoaded', () => {
     if (patientId && pidEl) {
       pidEl.textContent = patientId;
     }
+
+    const prakrutiBadge = document.getElementById('profilePrakrutiBadge');
+    if (prakrutiBadge) {
+      prakrutiBadge.textContent = patientData?.patient_profile || 'Not Assessed';
+    }
+    const prakurtiMap = {
+      profileAppetite: patientData?.appetite,
+      profileSleepType: patientData?.sleep_type,
+      profileSkinType: patientData?.skin_type,
+      profileHairType: patientData?.hair_type,
+      profileBowelMovement: patientData?.bowel_movement,
+      profileStressResponse: patientData?.stress_response,
+      profileBodyTemperature: patientData?.body_temperature,
+      profilePhysicalActivity: patientData?.physical_activity
+    };
+    Object.entries(prakurtiMap).forEach(([elId, val]) => {
+      const sel = document.getElementById(elId);
+      if (sel && val) sel.value = val;
+    });
   };
 
   function strPad(n, width) {
@@ -431,7 +450,15 @@ document.addEventListener('DOMContentLoaded', () => {
             phone: phone,
             dob: dob,
             age: calculateExactAge(dob),
-            gender: gender
+            gender: gender,
+            appetite: document.getElementById('profileAppetite')?.value || '',
+            sleep_type: document.getElementById('profileSleepType')?.value || '',
+            skin_type: document.getElementById('profileSkinType')?.value || '',
+            hair_type: document.getElementById('profileHairType')?.value || '',
+            bowel_movement: document.getElementById('profileBowelMovement')?.value || '',
+            stress_response: document.getElementById('profileStressResponse')?.value || '',
+            body_temperature: document.getElementById('profileBodyTemperature')?.value || '',
+            physical_activity: document.getElementById('profilePhysicalActivity')?.value || ''
           })
         });
 
@@ -452,6 +479,10 @@ document.addEventListener('DOMContentLoaded', () => {
           }
           if (result.patient) {
             try { localStorage.setItem('ocayur_patient', JSON.stringify(result.patient)); } catch (e) {}
+            const prakrutiBadge = document.getElementById('profilePrakrutiBadge');
+            if (prakrutiBadge && result.patient.patient_profile) {
+              prakrutiBadge.textContent = result.patient.patient_profile;
+            }
           } else {
             try { localStorage.setItem('ocayur_patient', JSON.stringify(freshPatient)); } catch (e) {}
           }
