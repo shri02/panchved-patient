@@ -268,6 +268,21 @@
             >Terms &amp; Conditions</a
           >
         </footer>
+
+        <div style="margin-top: 14px; text-align: center;">
+          <button
+            type="button"
+            id="openLoginSupportBtn"
+            style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 999px; border: 1px solid #d6cbb8; background: #faf6ee; color: #5c3a1e; font-size: 0.84rem; font-weight: 600; cursor: pointer; transition: all 0.2s ease;"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            <span>Need Help? Support Team</span>
+          </button>
+        </div>
       </section>
 
       <!-- View 2: Personal Details Card (Registration Step 1/2) -->
@@ -2870,6 +2885,70 @@
             Return to Login
           </button>
         </div>
+      </div>
+    </div>
+
+    <!-- Support Team Details Modal -->
+    <div
+      class="auth-modal-overlay"
+      id="loginSupportModal"
+      aria-hidden="true"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="loginSupportModalTitle"
+    >
+      <div class="auth-modal-card" style="max-width: 460px;">
+        <button
+          type="button"
+          class="modal-close-btn"
+          id="closeLoginSupportModalBtn"
+          aria-label="Close support modal"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+
+        <div class="modal-header-icon" style="background: #eef6ee; color: #2f5e38;">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+          </svg>
+        </div>
+
+        <h2 class="modal-title" id="loginSupportModalTitle">Support Team Details</h2>
+        <p class="modal-subtitle" style="margin-bottom: 18px;">
+          Reach out to our team if you need help logging in or managing your account.
+        </p>
+
+        <div style="display: flex; flex-direction: column; gap: 12px; text-align: left;">
+          <div style="padding: 12px 14px; background: #faf8f4; border: 1px solid #e7e0d3; border-radius: 10px;">
+            <div style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #7c6f5e; margin-bottom: 4px;">Contact</div>
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+              <a href="tel:8698599751" style="font-size: 0.96rem; font-weight: 700; color: #25231f; text-decoration: none;">8698599751</a>
+              <button type="button" class="support-copy-btn" data-copy="8698599751" style="padding: 4px 10px; border-radius: 6px; border: 1px solid #d6cbb8; background: #ffffff; color: #5c3a1e; font-size: 0.78rem; font-weight: 600; cursor: pointer;">Copy</button>
+            </div>
+          </div>
+
+          <div style="padding: 12px 14px; background: #faf8f4; border: 1px solid #e7e0d3; border-radius: 10px;">
+            <div style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #7c6f5e; margin-bottom: 4px;">Email</div>
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+              <a href="mailto:Ocayuradmin@gmail.com" style="font-size: 0.95rem; font-weight: 700; color: #25231f; text-decoration: none; word-break: break-all;">Ocayuradmin@gmail.com</a>
+              <button type="button" class="support-copy-btn" data-copy="Ocayuradmin@gmail.com" style="padding: 4px 10px; border-radius: 6px; border: 1px solid #d6cbb8; background: #ffffff; color: #5c3a1e; font-size: 0.78rem; font-weight: 600; cursor: pointer;">Copy</button>
+            </div>
+          </div>
+
+          <div style="padding: 12px 14px; background: #faf8f4; border: 1px solid #e7e0d3; border-radius: 10px;">
+            <div style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #7c6f5e; margin-bottom: 4px;">Address</div>
+            <div style="font-size: 0.9rem; line-height: 1.5; color: #25231f; font-weight: 500;">
+              201, TulsiPark, Khadakpada, Kalyan West, Dist. Thane, 421301
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="modal-btn-primary" id="doneLoginSupportModalBtn" style="margin-top: 18px;">
+          Close
+        </button>
       </div>
     </div>
 

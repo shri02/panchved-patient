@@ -2926,4 +2926,58 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
   }
+
+  // Login Support Modal Logic
+  const loginSupportModal = document.getElementById("loginSupportModal");
+  const openLoginSupportBtn = document.getElementById("openLoginSupportBtn");
+  const closeLoginSupportModalBtn = document.getElementById("closeLoginSupportModalBtn");
+  const doneLoginSupportModalBtn = document.getElementById("doneLoginSupportModalBtn");
+
+  const openSupportModal = () => {
+    if (!loginSupportModal) return;
+    loginSupportModal.classList.add("active");
+    loginSupportModal.setAttribute("aria-hidden", "false");
+  };
+
+  const closeSupportModal = () => {
+    if (!loginSupportModal) return;
+    loginSupportModal.classList.remove("active");
+    loginSupportModal.setAttribute("aria-hidden", "true");
+  };
+
+  if (openLoginSupportBtn) {
+    openLoginSupportBtn.addEventListener("click", openSupportModal);
+  }
+  if (closeLoginSupportModalBtn) {
+    closeLoginSupportModalBtn.addEventListener("click", closeSupportModal);
+  }
+  if (doneLoginSupportModalBtn) {
+    doneLoginSupportModalBtn.addEventListener("click", closeSupportModal);
+  }
+  if (loginSupportModal) {
+    loginSupportModal.addEventListener("click", (e) => {
+      if (e.target === loginSupportModal) closeSupportModal();
+    });
+  }
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && loginSupportModal && loginSupportModal.classList.contains("active")) {
+      closeSupportModal();
+    }
+  });
+
+  document.querySelectorAll(".support-copy-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const val = btn.getAttribute("data-copy") || "";
+      if (!val) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(val).then(() => {
+          showToast(`Copied: ${val}`);
+        }).catch(() => {
+          showToast(val);
+        });
+      } else {
+        showToast(val);
+      }
+    });
+  });
 });

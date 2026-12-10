@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <link rel="icon" type="image/png" href="../assets/favicon.png">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ocayur - Support</title>
+  <meta name="description" content="Ocayur Patient Portal - Contact our Support Team for assistance with consultations, programmes, billing, or your account.">
+  <link rel="stylesheet" href="../dashboard.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    .support-layout-container {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .support-hero-card {
+      background: linear-gradient(135deg, #faf6ee 0%, #ffffff 100%);
+      border: 1px solid #e7e0d3;
+      border-radius: 16px;
+      padding: 24px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .support-hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: #eef6ee;
+      color: #2f5e38;
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .support-hero-title {
+      margin: 0 0 6px 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #25231f;
+    }
+
+    .support-hero-desc {
+      margin: 0;
+      font-size: 0.92rem;
+      color: #6b6254;
+      max-width: 620px;
+      line-height: 1.5;
+    }
+
+    .support-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    @media (max-width: 960px) {
+      .support-cards-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .support-detail-card {
+      background: #ffffff;
+      border: 1px solid #ece5d9;
+      border-radius: 16px;
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      box-shadow: 0 2px 10px rgba(37, 35, 31, 0.04);
+    }
+
+    .support-card-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .support-icon-box {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: #faf6ee;
+      color: #723f1e;
+      border: 1px solid #ece5d9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .support-card-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #8e877b;
+      margin-bottom: 4px;
+    }
+
+    .support-card-value {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: #25231f;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+
+    .support-card-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-support-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 16px;
+      border-radius: 8px;
+      background: #484831;
+      color: #ffffff;
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .btn-support-primary:hover {
+      background: #363623;
+    }
+
+    .btn-support-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: #faf6ee;
+      color: #5c3a1e;
+      border: 1px solid #dfd4c2;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-support-secondary:hover {
+      background: #f2eadc;
+    }
+
+    .support-help-topics {
+      background: #ffffff;
+      border: 1px solid #ece5d9;
+      border-radius: 16px;
+      padding: 22px 24px;
+    }
+
+    .support-topics-title {
+      margin: 0 0 14px 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #25231f;
+    }
+
+    .support-topics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .support-topics-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .support-topic-item {
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: #faf8f4;
+      border: 1px solid #ece5d9;
+    }
+
+    .support-topic-item h3 {
+      margin: 0 0 6px 0;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #25231f;
+    }
+
+    .support-topic-item p {
+      margin: 0;
+      font-size: 0.84rem;
+      color: #6b6254;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Page Loader Overlay -->
+  <div class="page-loader-overlay" id="pageLoader" role="status" aria-live="polite">
+    <div class="page-loader-card">
+      <div class="page-loader-spinner"></div>
+      <p class="page-loader-text">Loading support...</p>
+    </div>
+  </div>
+
+  <!-- Mobile Top Navigation Bar -->
+  <header class="mobile-nav-bar" id="mobileNavBar">
+    <button class="mobile-menu-toggle" id="mobileMenuToggle" aria-label="Toggle navigation menu" title="Toggle menu">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="3" y1="12" x2="21" y2="12"></line>
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <line x1="3" y1="18" x2="21" y2="18"></line>
+      </svg>
+    </button>
+    <a href="../dashboard/dashboard.html" class="mobile-logo-link">
+      <img src="../assets/logo.svg" alt="Ocayur Logo" class="mobile-logo-img" />
+    </a>
+    <a href="../profile/profile.html" class="mobile-user-avatar" title="Patient Profile">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+        <circle cx="12" cy="7" r="4"></circle>
+      </svg>
+    </a>
+  </header>
+
+  <!-- Sidebar Overlay for Mobile -->
+  <div class="sidebar-overlay" id="sidebarOverlay" aria-hidden="true"></div>
+
+  <!-- Main Dashboard Layout Wrapper -->
+  <div class="dashboard-layout">
+
+    <!-- Left Sidebar Navigation -->
+    <aside class="dashboard-sidebar" id="dashboardSidebar">
+      <div class="sidebar-brand-header">
+        <a href="../dashboard/dashboard.html" class="brand-logo-link" title="Ocayur Ayurveda Lifestyle">
+          <img src="../assets/logo.svg" alt="Ocayur Ayurveda Lifestyle" class="brand-logo-img" width="160" height="88" />
+        </a>
+      </div>
+
+      <!-- Navigation Menu -->
+      <nav class="sidebar-nav" aria-label="Main Navigation">
+        <ul class="nav-list">
+          <li class="nav-item">
+            <a href="../dashboard/dashboard.html" class="nav-link" id="navDashboard">
+              <span class="nav-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                  <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                </svg>
+              </span>
+              <span class="nav-label">Dashboard</span>
+            </a>
+          </li>
+
+          <li class="nav-item">
+            <a href="../packages/package.html" class="nav-link" id="navPackages">
+              <span class="nav-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="9" cy="7" r="4"></circle>
+                  <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                </svg>
+              </span>
+              <span class="nav-label">Programmes</span>
+            </a>
+          </li>
+
+          <li class="nav-item">
+            <a href="../consultation/consultation.html" class="nav-link" id="navConsultations">
+              <span class="nav-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="9" cy="7" r="4"></circle>
+                  <line x1="19" y1="8" x2="19" y2="14"></line>
+                  <line x1="22" y1="11" x2="16" y2="11"></line>
+                </svg>
+              </span>
+              <span class="nav-label">Consultations</span>
+            </a>
+          </li>
+
+          <li class="nav-item">
+            <a href="../chat/chat.html" class="nav-link" id="navChat">
+              <span class="nav-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                </svg>
+              </span>
+              <span class="nav-label">Messages</span>
+            </a>
+          </li>
+
+          <li class="nav-item">
+            <a href="../courses/courses.html" class="nav-link" id="navCourses">
+              <span class="nav-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="9" cy="21" r="1"></circle>
+                  <circle cx="20" cy="21" r="1"></circle>
+                  <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                </svg>
+              </span>
+              <span class="nav-label">Workshops</span>
+            </a>
+          </li>
+
+          <li class="nav-item">
+            <a href="../billing/billing.html" class="nav-link" id="navBilling">
+              <span class="nav-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+                  <line x1="2" y1="10" x2="22" y2="10"></line>
+                </svg>
+              </span>
+              <span class="nav-label">Billing</span>
+            </a>
+          </li>
+
+          <li class="nav-item">
+            <a href="support.html" class="nav-link active" id="navSupport">
+              <span class="nav-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                  <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                </svg>
+              </span>
+              <span class="nav-label">Support</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+
+      <!-- Sidebar Footer (Log Out Button) -->
+      <div class="sidebar-footer">
+        <a href="../index.html" class="btn-logout" id="logoutBtn" title="Log out from patient portal">
+          <span class="logout-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+          </span>
+          <span>Log out</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="dashboard-main-content">
+
+      <!-- Top Header Section -->
+      <header class="dashboard-top-header">
+        <div class="header-titles">
+          <h1 class="dashboard-heading">Support</h1>
+          <p class="greeting-subtitle">Get help from the Ocayur support team.</p>
+        </div>
+
+        <!-- User Profile Pill -->
+        <a href="../profile/profile.html" class="user-profile-card" id="userProfileCard" aria-label="User profile">
+          <div class="user-avatar" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+          </div>
+          <div class="user-meta">
+            <span class="user-name" id="userName">--</span>
+            <span class="user-patient-id" id="patientId">--</span>
+          </div>
+        </a>
+      </header>
+
+      <!-- Main Support Layout Container -->
+      <div class="support-layout-container">
+        <section class="support-hero-card" aria-labelledby="supportTeamHeading">
+          <div>
+            <span class="support-hero-badge">Ocayur Care Desk</span>
+            <h2 class="support-hero-title" id="supportTeamHeading">Support Team Details</h2>
+            <p class="support-hero-desc">
+              Need assistance with your consultations, wellness programmes, billing, or account access? Reach out directly to our support team using the details below.
+            </p>
+          </div>
+        </section>
+
+        <section class="support-cards-grid" aria-label="Support Contact Information">
+          <!-- Contact Card -->
+          <div class="support-detail-card">
+            <div class="support-card-top">
+              <div class="support-icon-box" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+                </svg>
+              </div>
+              <div>
+                <div class="support-card-label">Contact</div>
+                <div class="support-card-value">8698599751</div>
+              </div>
+            </div>
+            <div class="support-card-actions">
+              <a href="tel:8698599751" class="btn-support-primary">Call Support</a>
+              <button type="button" class="btn-support-secondary support-copy-btn" data-copy="8698599751">Copy Number</button>
+            </div>
+          </div>
+
+          <!-- Email Card -->
+          <div class="support-detail-card">
+            <div class="support-card-top">
+              <div class="support-icon-box" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                  <polyline points="22,6 12,13 2,6"></polyline>
+                </svg>
+              </div>
+              <div>
+                <div class="support-card-label">Email</div>
+                <div class="support-card-value">Ocayuradmin@gmail.com</div>
+              </div>
+            </div>
+            <div class="support-card-actions">
+              <a href="mailto:Ocayuradmin@gmail.com" class="btn-support-primary">Send Email</a>
+              <button type="button" class="btn-support-secondary support-copy-btn" data-copy="Ocayuradmin@gmail.com">Copy Email</button>
+            </div>
+          </div>
+
+          <!-- Address Card -->
+          <div class="support-detail-card">
+            <div class="support-card-top">
+              <div class="support-icon-box" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                  <circle cx="12" cy="10" r="3"></circle>
+                </svg>
+              </div>
+              <div>
+                <div class="support-card-label">Address</div>
+                <div class="support-card-value">201, TulsiPark, Khadakpada, Kalyan West, Dist. Thane, 421301</div>
+              </div>
+            </div>
+            <div class="support-card-actions">
+              <button type="button" class="btn-support-secondary support-copy-btn" data-copy="201, TulsiPark, Khadakpada, Kalyan West, Dist. Thane, 421301">Copy Address</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="support-help-topics" aria-label="Common Support Topics">
+          <h2 class="support-topics-title">How Can We Help?</h2>
+          <div class="support-topics-grid">
+            <div class="support-topic-item">
+              <h3>Consultations &amp; Meet Links</h3>
+              <p>If your consultation link is unavailable or you need help rescheduling, call or email our support team with your Appointment ID.</p>
+            </div>
+            <div class="support-topic-item">
+              <h3>Programmes &amp; Billing</h3>
+              <p>For payment receipts, invoice questions, or programme enrolment help, share your registered phone number and transaction ID.</p>
+            </div>
+            <div class="support-topic-item">
+              <h3>Account &amp; Login Help</h3>
+              <p>Trouble accessing your patient portal or updating your profile details? Contact us anytime for quick verification and assistance.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Logout Confirmation Modal -->
+  <div class="modal-backdrop" id="logoutModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="logoutModalTitle">
+    <div class="logout-modal-box">
+      <button type="button" class="modal-close-btn" id="closeLogoutModalBtn" aria-label="Cancel and close modal">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+
+      <div class="logout-icon-badge">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+          <polyline points="16 17 21 12 16 7"></polyline>
+          <line x1="21" y1="12" x2="9" y2="12"></line>
+        </svg>
+      </div>
+
+      <h3 class="logout-modal-title" id="logoutModalTitle">Log Out of Your Account?</h3>
+      <p class="logout-modal-desc">Are you sure you want to log out? You will need to sign back in to access your consultations, programmes, and health records.</p>
+
+      <div class="logout-modal-actions">
+        <button type="button" class="btn-logout-cancel" id="cancelLogoutBtn">Cancel</button>
+        <button type="button" class="btn-logout-confirm" id="confirmLogoutBtn">
+          <span>Yes, Log Out</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification System -->
+  <div id="toast" class="toast-msg" role="status" aria-live="polite">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+      <polyline points="22 4 12 14.01 9 11.01"></polyline>
+    </svg>
+    <span id="toastMsg">Action completed successfully!</span>
+  </div>
+
+  <script src="support.js?v=20261210_1540"></script>
+</body>
+</html>
