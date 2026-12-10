@@ -966,9 +966,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const latestPdfPlan = plans.find(p => p.has_pdf && (p.pdf_url || p.direct_url));
       if (quickDietPdfLink) {
         if (latestPdfPlan) {
-          quickDietPdfLink.href = latestPdfPlan.pdf_url || latestPdfPlan.direct_url;
-          quickDietPdfLink.target = '_blank';
-          quickDietPdfLink.rel = 'noopener noreferrer';
+          quickDietPdfLink.href = '#';
+          quickDietPdfLink.removeAttribute('target');
           quickDietPdfLink.style.display = 'inline-flex';
         } else {
           quickDietPdfLink.style.display = 'none';
@@ -1006,9 +1005,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (quickDietPdfLink) {
       if (hasPdf) {
-        quickDietPdfLink.href = pdfUrl;
-        quickDietPdfLink.target = '_blank';
-        quickDietPdfLink.rel = 'noopener noreferrer';
+        quickDietPdfLink.href = '#';
+        quickDietPdfLink.removeAttribute('target');
         quickDietPdfLink.style.display = 'inline-flex';
       } else {
         quickDietPdfLink.style.display = 'none';
@@ -1075,9 +1073,16 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 
-  // View Diet Action
+  // View Diet & Diet PDF Actions (both open the all-diets modal)
   if (viewDietBtn) {
     viewDietBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      openDietModal();
+    });
+  }
+
+  if (quickDietPdfLink) {
+    quickDietPdfLink.addEventListener('click', (e) => {
       e.preventDefault();
       openDietModal();
     });
