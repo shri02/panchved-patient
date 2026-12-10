@@ -41,6 +41,7 @@
         }
 
         .mobile-nav-bar,
+        .dashboard-layout,
         .dashboard-sidebar,
         .sidebar-overlay,
         .dashboard-top-header,
@@ -54,6 +55,10 @@
         #toast,
         #pageLoader {
           display: none !important;
+          visibility: hidden !important;
+          height: 0 !important;
+          margin: 0 !important;
+          padding: 0 !important;
         }
 
         #prescriptionModal,
@@ -64,13 +69,21 @@
         #prescriptionModal {
           position: static !important;
           inset: auto !important;
+          top: auto !important;
+          left: auto !important;
+          right: auto !important;
+          bottom: auto !important;
           width: 100% !important;
           height: auto !important;
+          min-height: 0 !important;
           margin: 0 !important;
           padding: 0 !important;
           background: #ffffff !important;
+          border: none !important;
+          box-shadow: none !important;
           display: block !important;
           overflow: visible !important;
+          opacity: 1 !important;
         }
 
         .prescription-modal-box {
