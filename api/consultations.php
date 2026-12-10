@@ -30,6 +30,7 @@ mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 try {
 require_once __DIR__ . '/database.php';
 require_once __DIR__ . '/activity_logger.php';
+date_default_timezone_set('Asia/Kolkata');
 
 function sendJsonResponse($success, $message, $data = [], $statusCode = 200) {
     http_response_code($statusCode);
@@ -41,7 +42,7 @@ function sendJsonResponse($success, $message, $data = [], $statusCode = 200) {
     exit;
 }
 
-function parseAppointmentTimestamp($dateStr, $timeStr) {
+function parseAppointmentTimestamp($dateStr, $timeStr, $durationStr = '45 min') {
     if (empty($dateStr)) {
         return false;
     }
@@ -51,16 +52,31 @@ function parseAppointmentTimestamp($dateStr, $timeStr) {
     }
 
     $parts = explode('-', $timeStr);
-    $startTime = trim($parts[0]);
+    $hasEndTime = (count($parts) >= 2 && trim($parts[1]) !== '');
 
-    if (!preg_match('/(am|pm)/i', $startTime)) {
-        if (preg_match('/(am|pm)/i', $timeStr, $matches)) {
-            $startTime .= ' ' . strtoupper($matches[1]);
+    if ($hasEndTime) {
+        $endTime = trim(end($parts));
+        if (!preg_match('/(am|pm)/i', $endTime)) {
+            if (preg_match('/(am|pm)/i', $timeStr, $matches)) {
+                $endTime .= ' ' . strtoupper($matches[1]);
+            }
+        }
+        $ts = strtotime($dateStr . ' ' . $endTime);
+    } else {
+        $startTime = trim($parts[0]);
+        $ts = strtotime($dateStr . ' ' . $startTime);
+        if ($ts !== false) {
+            $durationMins = 45;
+            if (preg_match('/(\d+)/', (string)$durationStr, $dMatch)) {
+                $parsedMins = intval($dMatch[1]);
+                if ($parsedMins > 0) {
+                    $durationMins = $parsedMins;
+                }
+            }
+            $ts += ($durationMins * 60);
         }
     }
 
-    $combined = $dateStr . ' ' . $startTime;
-    $ts = strtotime($combined);
     if ($ts === false) {
         $ts = strtotime($dateStr . ' 23:59:59');
     }
@@ -411,7 +427,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
                 $rawDate = $r['appointment_date'];
                 $rawTime = $r['appointment_time'];
 
-                $ts        = parseAppointmentTimestamp($rawDate, $rawTime);
+                $ts        = parseAppointmentTimestamp($rawDate, $rawTime, $r['duration'] ?? '45 min');
                 $isUpcoming = ($ts !== false && $ts > $now);
 
                 $apptId   = !empty($r['appointment_id']) ? $r['appointment_id'] : ('APT-' . $r['id']);
