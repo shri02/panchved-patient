@@ -51,6 +51,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Memory Stores
   let cachedDashboardData = null;
   let cachedDietPlan = null;
+  let cachedDietPlans = [];
   const activeTimeframes = {
     weight: '6w',
     abdomen: '6w',
@@ -420,9 +421,12 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         const data = await res.json();
         console.log('[API: Diet] Payload:', data);
-        if (data.success && data.diet_plan) {
-          cachedDietPlan = data.diet_plan;
-          populateDietUI(cachedDietPlan);
+        if (data.success && (data.diet_plan || Array.isArray(data.diet_plans))) {
+          cachedDietPlan = data.diet_plan || (data.diet_plans && data.diet_plans[0]) || null;
+          cachedDietPlans = Array.isArray(data.diet_plans) && data.diet_plans.length > 0
+            ? data.diet_plans
+            : (cachedDietPlan ? [cachedDietPlan] : []);
+          populateDietUI(cachedDietPlan, cachedDietPlans);
         }
       } catch (err) {
         console.error('[API: Diet] Error:', err);
@@ -911,8 +915,70 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Dynamic Diet Plan UI Population
-  const populateDietUI = (dietData) => {
+  // Dynamic Diet Plan UI Population (supports multiple diet plans)
+  const populateDietUI = (dietData, dietPlansList) => {
+    const plans = Array.isArray(dietPlansList) && dietPlansList.length > 0
+      ? dietPlansList
+      : (dietData ? [dietData] : []);
+
+    const dietPlansContainer = document.getElementById('dietPlansList');
+    const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    if (dietPlansContainer && plans.length > 0 && (plans.length > 1 || (plans[0] && (plans[0].notes || plans[0].has_pdf)))) {
+      dietPlansContainer.style.display = 'flex';
+      if (dietPlanPara1) dietPlanPara1.style.display = 'none';
+      if (dietPlanPara2) dietPlanPara2.style.display = 'none';
+      if (dietPdfCard) dietPdfCard.style.display = 'none';
+
+      dietPlansContainer.innerHTML = plans.map((plan, idx) => {
+        const docName = plan.doctor_name ? `Prescribed by ${esc(plan.doctor_name)}` : 'Assigned Diet Plan';
+        const updated = plan.updated_at ? esc(plan.updated_at) : '';
+        const notesText = plan.paragraph_1 || plan.notes || '';
+        const hasPdf = Boolean(plan.has_pdf && (plan.pdf_url || plan.direct_url));
+        const pdfUrl = plan.pdf_url || plan.direct_url || '';
+        const downloadUrl = plan.download_url || plan.direct_url || pdfUrl;
+        const pdfName = plan.pdf_name || 'Diet_Chart.pdf';
+        const fileSize = plan.file_size ? ` • ${esc(plan.file_size)}` : '';
+
+        return `
+          <div style="background: #faf8f4; border: 1px solid #e7e0d3; border-radius: 12px; padding: 14px 16px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
+              <span style="font-size: 0.8rem; font-weight: 700; color: #723f1e;">Diet Plan #${plans.length - idx} &bull; ${docName}</span>
+              ${updated ? `<span style="font-size: 0.76rem; color: #6b6254;">${updated}</span>` : ''}
+            </div>
+            ${notesText ? `<p style="margin: 0 0 ${hasPdf ? '10px' : '0'}; font-size: 0.9rem; color: #25231f; line-height: 1.5; white-space: pre-wrap;">${esc(notesText)}</p>` : ''}
+            ${hasPdf ? `
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: #ffffff; border: 1px solid #ece5d9; border-radius: 8px; padding: 10px 12px;">
+                <div style="min-width: 0;">
+                  <div style="font-size: 0.85rem; font-weight: 700; color: #25231f; word-break: break-word;">${esc(pdfName)}</div>
+                  <div style="font-size: 0.75rem; color: #6b6254;">PDF Document${fileSize}</div>
+                </div>
+                <div style="display: flex; gap: 8px; flex-shrink: 0;">
+                  <a href="${esc(pdfUrl)}" target="_blank" rel="noopener noreferrer" class="btn-diet-pdf-view" style="text-decoration: none;">View PDF</a>
+                  <a href="${esc(downloadUrl)}" download="${esc(pdfName)}" class="btn-diet-pdf-download" style="text-decoration: none;">Download</a>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      const latestPdfPlan = plans.find(p => p.has_pdf && (p.pdf_url || p.direct_url));
+      if (quickDietPdfLink) {
+        if (latestPdfPlan) {
+          quickDietPdfLink.href = latestPdfPlan.pdf_url || latestPdfPlan.direct_url;
+          quickDietPdfLink.target = '_blank';
+          quickDietPdfLink.rel = 'noopener noreferrer';
+          quickDietPdfLink.style.display = 'inline-flex';
+        } else {
+          quickDietPdfLink.style.display = 'none';
+        }
+      }
+      return;
+    }
+
+    if (dietPlansContainer) dietPlansContainer.style.display = 'none';
+    if (dietPlanPara1) dietPlanPara1.style.display = '';
     if (!dietData) return;
     const p1 = dietData.paragraph_1 || (Array.isArray(dietData.paragraphs) ? dietData.paragraphs[0] : '') || dietData.diet_hydration || '';
     const p2 = dietData.paragraph_2 || (Array.isArray(dietData.paragraphs) ? dietData.paragraphs[1] : '') || dietData.dinacharya || '';
@@ -973,8 +1039,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const openDietModal = async () => {
     if (!dietModalOverlay) return;
 
-    if (cachedDietPlan) {
-      populateDietUI(cachedDietPlan);
+    if (cachedDietPlan || cachedDietPlans.length > 0) {
+      populateDietUI(cachedDietPlan, cachedDietPlans);
     }
 
     dietModalOverlay.style.display = 'flex';
@@ -989,9 +1055,12 @@ document.addEventListener('DOMContentLoaded', () => {
       const res = await fetch(`../api/dashboard_diet.php?${params.toString()}`);
       if (res.ok) {
         const data = await res.json();
-        if (data.success && data.diet_plan) {
-          cachedDietPlan = data.diet_plan;
-          populateDietUI(data.diet_plan);
+        if (data.success && (data.diet_plan || Array.isArray(data.diet_plans))) {
+          cachedDietPlan = data.diet_plan || (data.diet_plans && data.diet_plans[0]) || null;
+          cachedDietPlans = Array.isArray(data.diet_plans) && data.diet_plans.length > 0
+            ? data.diet_plans
+            : (cachedDietPlan ? [cachedDietPlan] : []);
+          populateDietUI(cachedDietPlan, cachedDietPlans);
         }
       }
     } catch (err) {

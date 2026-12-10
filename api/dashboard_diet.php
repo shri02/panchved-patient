@@ -20,6 +20,15 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+set_error_handler(function ($errno, $errstr, $errfile, $errline) {
+    if (!(error_reporting() & $errno)) {
+        return false;
+    }
+    throw new \ErrorException($errstr, 0, $errno, $errfile, $errline);
+});
+
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+
 require_once __DIR__ . '/database.php';
 
 function sendDietResponse($success, $message, $data = [], $statusCode = 200) {
@@ -177,60 +186,104 @@ try {
 
     $patientDbId = (int)$patient['id'];
     $patientCode = (string)($patient['patient_id'] ?? '');
+    $requestedDietId = intval($_GET['diet_id'] ?? 0);
 
-    $docDiet = null;
+    $docDiets = [];
     if ($patientDbId > 0 && dietTableExists($connection1, 'patient_diets')) {
-        $stmt = mysqli_prepare($connection1, "SELECT * FROM `patient_diets` WHERE `patient_id` = ? ORDER BY `id` DESC LIMIT 1");
+        $stmt = mysqli_prepare($connection1, "SELECT * FROM `patient_diets` WHERE `patient_id` = ? ORDER BY `id` DESC");
         if ($stmt) {
             mysqli_stmt_bind_param($stmt, "i", $patientDbId);
             mysqli_stmt_execute($stmt);
             $res = mysqli_stmt_get_result($stmt);
-            if ($row = mysqli_fetch_assoc($res)) {
-                $docDiet = $row;
+            while ($row = mysqli_fetch_assoc($res)) {
+                $docDiets[] = $row;
             }
             mysqli_stmt_close($stmt);
         }
     }
 
-    // Check JSON fallback
+    // Check JSON fallback if no rows in patient_diets
     $jsonRecord = null;
     $jsonPath = __DIR__ . '/../uploads/diets/diets_data.json';
-    if (!$docDiet && file_exists($jsonPath)) {
+    if (empty($docDiets) && file_exists($jsonPath)) {
         $jsonData = json_decode(@file_get_contents($jsonPath), true);
         if (is_array($jsonData)) {
             $jsonRecord = $jsonData[(string)$patientDbId] ?? ($patientCode !== '' ? ($jsonData[$patientCode] ?? null) : null);
         }
     }
 
-    $notes = '';
-    $pdfRelPath = '';
-    $fileName = '';
-    $fileSize = 0;
-    $updatedAt = '';
-    $doctorName = 'Dr. Nidhi Jha';
+    $formatDietRow = function ($row, $isJson = false) use ($patientDbId, $phone) {
+        if ($isJson) {
+            $dId = 0;
+            $notes = trim((string)($row['notes'] ?? ''));
+            $pdfRelPath = trim((string)($row['pdf_url'] ?? $row['pdf_filename'] ?? ''));
+            $fileName = trim((string)($row['original_filename'] ?? basename($pdfRelPath)));
+            $fileSize = (int)($row['file_size'] ?? 0);
+            $updatedAt = (string)($row['updated_at'] ?? '');
+            $doctorName = trim((string)($row['doctor_name'] ?? 'Doctor'));
+        } else {
+            $dId = (int)($row['id'] ?? 0);
+            $notes = trim((string)($row['notes'] ?? ''));
+            $pdfRelPath = trim((string)($row['pdf_path'] ?? ''));
+            $fileName = trim((string)($row['file_name'] ?? ''));
+            $fileSize = (int)($row['file_size'] ?? 0);
+            $updatedAt = (string)($row['updated_at'] ?? $row['created_at'] ?? '');
+            $doctorName = trim((string)($row['doctor_name'] ?? 'Doctor'));
+        }
 
-    if ($docDiet) {
-        $notes = trim((string)($docDiet['notes'] ?? ''));
-        $pdfRelPath = trim((string)($docDiet['pdf_path'] ?? ''));
-        $fileName = trim((string)($docDiet['file_name'] ?? ''));
-        $fileSize = (int)($docDiet['file_size'] ?? 0);
-        $updatedAt = (string)($docDiet['updated_at'] ?? $docDiet['created_at'] ?? '');
-        $doctorName = trim((string)($docDiet['doctor_name'] ?? 'Dr. Nidhi Jha'));
-    } elseif ($jsonRecord) {
-        $notes = trim((string)($jsonRecord['notes'] ?? ''));
-        $pdfRelPath = trim((string)($jsonRecord['pdf_url'] ?? $jsonRecord['pdf_filename'] ?? ''));
-        $fileName = trim((string)($jsonRecord['original_filename'] ?? basename($pdfRelPath)));
-        $fileSize = (int)($jsonRecord['file_size'] ?? 0);
-        $updatedAt = (string)($jsonRecord['updated_at'] ?? '');
-        $doctorName = trim((string)($jsonRecord['doctor_name'] ?? 'Dr. Nidhi Jha'));
+        $hasPdf = !empty($pdfRelPath) || !empty($fileName);
+        $basePdfName = basename($pdfRelPath) ?: basename($fileName);
+        $directPdfUrl = ($hasPdf && !empty($basePdfName)) ? ('https://doctor.ocayur.com/uploads/diets/' . rawurlencode($basePdfName)) : null;
+        $formattedSize = '';
+        if ($fileSize > 0) {
+            $formattedSize = $fileSize >= 1048576 ? round($fileSize / 1048576, 1) . ' MB' : round($fileSize / 1024, 1) . ' KB';
+        }
+        $p1 = $notes !== '' ? $notes : ($hasPdf ? 'Please view or download your assigned diet chart PDF below.' : "Doctor hasn't given a diet plan yet.");
+        $dietIdParam = $dId > 0 ? ('&diet_id=' . $dId) : '';
+
+        return [
+            'id' => $dId,
+            'patient_id' => $patientDbId,
+            'doctor_name' => $doctorName ?: 'Doctor',
+            'notes' => $notes,
+            'paragraph_1' => $p1,
+            'paragraph_2' => '',
+            'paragraphs' => array_values(array_filter([$p1])),
+            'has_pdf' => $hasPdf,
+            'pdf_path' => $pdfRelPath,
+            'pdf_name' => $fileName ?: ($hasPdf ? 'Diet_Chart.pdf' : ''),
+            'pdf_url' => $hasPdf ? ('../api/dashboard_diet.php?action=view_diet_pdf&phone=' . rawurlencode($phone) . '&patient_id=' . $patientDbId . $dietIdParam) : null,
+            'download_url' => $hasPdf ? ('../api/dashboard_diet.php?action=download_diet_pdf&phone=' . rawurlencode($phone) . '&patient_id=' . $patientDbId . $dietIdParam) : null,
+            'direct_url' => $directPdfUrl,
+            'file_size' => $formattedSize,
+            'updated_at' => $updatedAt ? date('d M Y, g:i A', strtotime($updatedAt)) : date('d M Y')
+        ];
+    };
+
+    $dietPlans = [];
+    foreach ($docDiets as $dRow) {
+        $dietPlans[] = $formatDietRow($dRow, false);
+    }
+    if (empty($dietPlans) && $jsonRecord) {
+        $dietPlans[] = $formatDietRow($jsonRecord, true);
     }
 
-    $hasPdf = !empty($pdfRelPath) || !empty($fileName);
-    $basePdfName = basename($pdfRelPath) ?: basename($fileName);
-    $directPdfUrl = ($hasPdf && !empty($basePdfName)) ? ('https://doctor.ocayur.com/uploads/diets/' . rawurlencode($basePdfName)) : null;
+    // Select specific diet for PDF streaming/download (matching diet_id if provided, else latest)
+    $selectedDiet = $dietPlans[0] ?? null;
+    if ($requestedDietId > 0 && !empty($dietPlans)) {
+        foreach ($dietPlans as $dp) {
+            if ((int)$dp['id'] === $requestedDietId) {
+                $selectedDiet = $dp;
+                break;
+            }
+        }
+    }
 
     // Streaming or Download of Diet PDF
     if (in_array($action, ['view_diet_pdf', 'download_diet_pdf'], true)) {
+        $pdfRelPath = $selectedDiet['pdf_path'] ?? '';
+        $fileName = $selectedDiet['pdf_name'] ?? '';
+        $basePdfName = basename($pdfRelPath) ?: basename($fileName);
         $pdfName = !empty($fileName) ? $fileName : ('diet_chart_' . $patientDbId . '.pdf');
         $targetFile = findLocalDietPdfFile($pdfRelPath, $pdfName, $patientDbId);
 
@@ -271,37 +324,47 @@ try {
         sendDietResponse(false, 'Diet plan PDF file not found.', [], 404);
     }
 
-    $formattedSize = '';
-    if ($fileSize > 0) {
-        $formattedSize = $fileSize >= 1048576 ? round($fileSize / 1048576, 1) . ' MB' : round($fileSize / 1024, 1) . ' KB';
-    }
-
-    $p1 = $notes !== '' ? $notes : ($hasPdf ? 'Please view or download your assigned diet chart PDF below.' : "Doctor hasn't given a diet plan yet.");
-    $p2 = '';
-
-    $dietPlanData = [
+    $emptyPlan = [
+        'id' => 0,
         'patient_id' => $patientDbId,
-        'doctor_name' => $doctorName,
-        'notes' => $notes,
-        'paragraph_1' => $p1,
-        'paragraph_2' => $p2,
-        'paragraphs' => array_values(array_filter([$p1, $p2])),
-        'has_pdf' => $hasPdf,
-        'pdf_path' => $pdfRelPath,
-        'pdf_name' => $fileName ?: ($hasPdf ? 'Diet_Chart.pdf' : ''),
-        'pdf_url' => $hasPdf ? ('../api/dashboard_diet.php?action=view_diet_pdf&phone=' . rawurlencode($phone) . '&patient_id=' . $patientDbId) : null,
-        'download_url' => $hasPdf ? ('../api/dashboard_diet.php?action=download_diet_pdf&phone=' . rawurlencode($phone) . '&patient_id=' . $patientDbId) : null,
-        'direct_url' => $directPdfUrl,
-        'file_size' => $formattedSize,
-        'updated_at' => $updatedAt ? date('d M Y', strtotime($updatedAt)) : date('d M Y')
+        'doctor_name' => 'Doctor',
+        'notes' => '',
+        'paragraph_1' => "Doctor hasn't given a diet plan yet.",
+        'paragraph_2' => '',
+        'paragraphs' => ["Doctor hasn't given a diet plan yet."],
+        'has_pdf' => false,
+        'pdf_path' => '',
+        'pdf_name' => '',
+        'pdf_url' => null,
+        'download_url' => null,
+        'direct_url' => null,
+        'file_size' => '',
+        'updated_at' => ''
     ];
 
-    sendDietResponse(true, 'Diet plan loaded successfully.', [
+    sendDietResponse(true, 'Diet plans loaded successfully.', [
         'package_name' => $patient['package_name'] ?? '',
         'patient_name' => $patient['full_name'] ?? '',
-        'diet_plan' => $dietPlanData
+        'diet_plan' => $dietPlans[0] ?? $emptyPlan,
+        'diet_plans' => $dietPlans
     ]);
 
+} catch (mysqli_sql_exception $e) {
+    sendDietResponse(false, 'Database error: ' . $e->getMessage(), [
+        'error_type' => 'mysqli_sql_exception',
+        'error_code' => $e->getCode(),
+        'sqlstate' => method_exists($e, 'getSqlState') ? $e->getSqlState() : null,
+        'error_details' => $e->getMessage(),
+        'diet_plan' => null,
+        'diet_plans' => []
+    ], 500);
 } catch (Throwable $e) {
-    sendDietResponse(false, 'Error loading diet plan: ' . $e->getMessage(), ['diet_plan' => null], 200);
+    sendDietResponse(false, 'Error loading diet plan: ' . $e->getMessage(), [
+        'error_type' => get_class($e),
+        'error_code' => $e->getCode(),
+        'sqlstate' => null,
+        'error_details' => $e->getMessage(),
+        'diet_plan' => null,
+        'diet_plans' => []
+    ], 500);
 }
