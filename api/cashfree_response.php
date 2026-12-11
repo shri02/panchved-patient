@@ -270,8 +270,8 @@ if ($isSuccess && isset($connection1) && $connection1) {
                     if (!empty($pkgLRow['package_name'])) {
                         $cleanPkgName = $pkgLRow['package_name'];
                     }
-                    $d1 = trim((string)($pkgLRow['assigned_doctor_one'] ?? $pkgLRow['assigned_doctor'] ?? ''));
-                    $d2 = trim((string)($pkgLRow['assign_doctor_two'] ?? $pkgLRow['assigned_doctor_2'] ?? ''));
+                    $d1 = !empty($pkgLRow['assigned_doctor_one']) ? trim((string)$pkgLRow['assigned_doctor_one']) : trim((string)($pkgLRow['assigned_doctor'] ?? ''));
+                    $d2 = !empty($pkgLRow['assign_doctor_two']) ? trim((string)$pkgLRow['assign_doctor_two']) : trim((string)($pkgLRow['assigned_doctor_2'] ?? ''));
                     $assignedDocs = array_filter([$d1, $d2], function ($v) { return $v !== '' && $v !== '0'; });
                     if (!empty($assignedDocs)) {
                         $doctorName = implode(', ', array_unique($assignedDocs));

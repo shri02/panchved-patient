@@ -357,21 +357,34 @@ $apptDoctorNames = [];
 $apptQ = mysqli_query($connection1, "SELECT doctor_id, doctor_name FROM appointments WHERE patient_id = {$patientId}" . ($patNameEsc !== '' ? " OR patient_name = '{$patNameEsc}'" : ''));
 if ($apptQ) {
     while ($ar = mysqli_fetch_assoc($apptQ)) {
-        if ((int)$ar['doctor_id'] > 0) $apptDoctorIds[(int)$ar['doctor_id']] = true;
-        if (!empty($ar['doctor_name'])) $apptDoctorNames[] = $ar['doctor_name'];
+        $aDocName = trim((string)($ar['doctor_name'] ?? ''));
+        if ($aDocName !== '') {
+            $apptDoctorNames[] = $aDocName;
+        } elseif ((int)$ar['doctor_id'] > 0) {
+            $apptDoctorIds[(int)$ar['doctor_id']] = true;
+        }
     }
 }
 
-// Pre-fetch patient's programme doctor refs (from patient_packages + packages + patients.package_name + recommended_packages)
+// Pre-fetch patient's programme doctor refs (from patient_packages + packages + patients.package_name)
 $progDoctorIds = [];
 $progDoctorNames = [];
 $ppCond = "pp.patient_id = {$patientId}" . ($patPhoneEsc !== '' ? " OR pp.patient_phone = '{$patPhoneEsc}'" : '');
 $ppQ = mysqli_query($connection1, "SELECT pp.doctor_id, pp.doctor_name, pp.package_id, pp.package_name, pkg.assigned_doctor, pkg.assigned_doctor_one, pkg.assigned_doctor_2, pkg.assign_doctor_two FROM patient_packages pp LEFT JOIN packages pkg ON (pkg.id = pp.package_id OR pkg.package_name = pp.package_name COLLATE utf8mb4_unicode_ci OR (pp.package_name LIKE 'Package %' AND pkg.package_name = SUBSTRING(pp.package_name, 9) COLLATE utf8mb4_unicode_ci)) WHERE {$ppCond}");
 if ($ppQ) {
     while ($pr = mysqli_fetch_assoc($ppQ)) {
-        if ((int)$pr['doctor_id'] > 0) $progDoctorIds[(int)$pr['doctor_id']] = true;
-        foreach (['doctor_name', 'assigned_doctor', 'assigned_doctor_one', 'assigned_doctor_2', 'assign_doctor_two'] as $col) {
-            if (!empty($pr[$col])) $progDoctorNames[] = $pr[$col];
+        $pkgAssigned = [];
+        foreach (['assigned_doctor', 'assigned_doctor_one', 'assigned_doctor_2', 'assign_doctor_two'] as $col) {
+            if (!empty($pr[$col])) $pkgAssigned[] = $pr[$col];
+        }
+        if (!empty($pkgAssigned)) {
+            foreach ($pkgAssigned as $docRef) {
+                $progDoctorNames[] = $docRef;
+            }
+        } elseif (!empty(trim((string)($pr['doctor_name'] ?? '')))) {
+            $progDoctorNames[] = $pr['doctor_name'];
+        } elseif ((int)$pr['doctor_id'] > 0) {
+            $progDoctorIds[(int)$pr['doctor_id']] = true;
         }
     }
 }
