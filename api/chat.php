@@ -321,16 +321,11 @@ if ($doctorIdParam > 0) {
 }
 
 // 3.4 Build list of available doctors for side panel selector
+// STRICT: Only show doctors with whom the patient had a consultation or bought a package
 // Ordering:
 //   1. Doctors with messages (most recent message first)
-//   2. Doctors with whom the patient had a consultation or programme
-//   3. All other active doctors
+//   2. Doctors with whom the patient had a consultation or bought a package
 $doctorsList = [];
-$allowWhereList = '';
-$allowChkList = @mysqli_query($connection1, "SHOW COLUMNS FROM doctors LIKE 'allow_consultations'");
-if ($allowChkList && mysqli_num_rows($allowChkList) > 0) {
-    $allowWhereList = " AND allow_consultations = 1";
-}
 
 $patNameEsc = mysqli_real_escape_string($connection1, trim((string)($patientInfo['full_name'] ?? '')));
 $patPhoneEsc = mysqli_real_escape_string($connection1, trim((string)($patientInfo['phone_number'] ?? '')));
@@ -392,16 +387,7 @@ if ($patPkgEsc !== '') {
     }
 }
 
-$rpCond = "patient_id = {$patientId}" . ($patPhoneEsc !== '' ? " OR patient_phone = '{$patPhoneEsc}'" : '');
-$rpQ = @mysqli_query($connection1, "SELECT doctor_id, doctor_name FROM recommended_packages WHERE {$rpCond}");
-if ($rpQ) {
-    while ($rr = mysqli_fetch_assoc($rpQ)) {
-        if ((int)$rr['doctor_id'] > 0) $progDoctorIds[(int)$rr['doctor_id']] = true;
-        if (!empty($rr['doctor_name'])) $progDoctorNames[] = $rr['doctor_name'];
-    }
-}
-
-$allDocQ = mysqli_query($connection1, "SELECT id, doctorid, full_name, expertise, area, years_of_experience, status FROM doctors WHERE status = 'Active'" . $allowWhereList . " ORDER BY id ASC");
+$allDocQ = mysqli_query($connection1, "SELECT id, doctorid, full_name, expertise, area, years_of_experience, status FROM doctors WHERE status = 'Active' ORDER BY id ASC");
 if ($allDocQ) {
     while ($dr = mysqli_fetch_assoc($allDocQ)) {
         $dId = (int)$dr['id'];
@@ -439,6 +425,10 @@ if ($allDocQ) {
                     break;
                 }
             }
+        }
+
+        if (!$hasConsultation && !$hasProgramme) {
+            continue;
         }
 
         $lastMsgTs = $lastM ? (int)strtotime($lastM['created_at']) : 0;
