@@ -8,6 +8,25 @@ html:has(.patient-chat-container),
 body:has(.patient-chat-container) {
   overflow: hidden !important;
   height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+body:has(.patient-chat-container) {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  width: 100%;
+}
+
+body:has(.patient-chat-container) .dashboard-layout {
+  flex: 1 1 0;
+  min-height: 0 !important;
+  height: 100%;
+  overflow: hidden;
 }
 
 .dashboard-main-content:has(.patient-chat-container) {
@@ -45,6 +64,7 @@ body:has(.patient-chat-container) {
 .patient-chat-layout {
   display: grid;
   grid-template-columns: 320px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   height: 100%;
   min-height: 0;
   max-height: 100%;
@@ -590,6 +610,7 @@ body:has(.patient-chat-container) {
 @media (max-width: 900px) {
   .patient-chat-layout {
     grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr);
   }
 
   .chat-doctors-sidebar {
@@ -619,7 +640,8 @@ body:has(.patient-chat-container) {
     display: flex !important;
     align-items: center;
     justify-content: space-between;
-    padding: 12px 18px;
+    width: 100%;
+    padding: 10px 16px;
     background-color: #FFFFFF;
     border-bottom: 1px solid #ECE5D9;
     position: relative;
@@ -630,23 +652,32 @@ body:has(.patient-chat-container) {
   body:has(.patient-chat-container) {
     display: flex;
     flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    width: 100%;
     height: 100vh !important;
     height: 100dvh !important;
+    min-height: 0 !important;
     max-height: 100dvh !important;
+    padding: 0 !important;
     overflow: hidden !important;
   }
 
   body:has(.patient-chat-container) .dashboard-layout {
-    flex: 1;
-    min-height: 0;
+    flex: 1 1 0;
+    min-height: 0 !important;
     height: auto;
+    overflow: hidden;
   }
 
   .dashboard-main-content:has(.patient-chat-container) {
+    flex: 1 1 0;
     height: 100%;
     max-height: 100%;
+    min-height: 0;
     padding: 10px 14px 12px !important;
     gap: 0;
+    overflow: hidden;
   }
 
   .dashboard-top-header:has(+ .patient-chat-container) {
