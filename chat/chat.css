@@ -675,7 +675,7 @@ body:has(.patient-chat-container) .dashboard-layout {
     height: 100%;
     max-height: 100%;
     min-height: 0;
-    padding: 10px 14px 12px !important;
+    padding: 10px 14px calc(76px + env(safe-area-inset-bottom, 0px)) !important;
     gap: 0;
     overflow: hidden;
   }
@@ -700,7 +700,7 @@ body:has(.patient-chat-container) .dashboard-layout {
 
 @media (max-width: 640px) {
   .dashboard-main-content:has(.patient-chat-container) {
-    padding: 8px 8px 10px !important;
+    padding: 8px 8px calc(74px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
   .dashboard-top-header:has(+ .patient-chat-container) {

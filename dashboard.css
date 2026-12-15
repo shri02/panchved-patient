@@ -6269,6 +6269,7 @@ body {
   /* 2. Hide entire background UI and non-printable elements */
   .mobile-nav-bar,
   .mobile-bottom-nav,
+  .mobile-profile-popover,
   .sidebar-overlay,
   .dashboard-sidebar,
   .dashboard-top-header,
@@ -7088,5 +7089,84 @@ body {
   body.mobile-bottom-nav-page .metric-card-header {
     flex-wrap: wrap;
     gap: 10px;
+  }
+}
+
+/* ========================================================
+   Mobile Profile Popover Menu (Below Mobile Header)
+   ======================================================== */
+.mobile-profile-popover {
+  display: none;
+}
+
+@media (max-width: 820px) {
+  .mobile-profile-popover {
+    display: block;
+    position: fixed;
+    top: 64px;
+    right: 14px;
+    width: 210px;
+    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    box-shadow: 0 12px 32px rgba(37, 35, 31, 0.14), 0 2px 8px rgba(72, 72, 49, 0.06);
+    padding: 6px;
+    z-index: 250;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-6px) scale(0.97);
+    transform-origin: top right;
+    transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease;
+  }
+
+  .mobile-profile-popover.open {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0) scale(1);
+  }
+
+  .mobile-profile-popover-item {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 9px;
+    border: none;
+    background: transparent;
+    color: var(--text-main);
+    font-family: "Plus Jakarta Sans", sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+    text-align: left;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .mobile-profile-popover-item:hover,
+  .mobile-profile-popover-item:active {
+    background-color: var(--brand-cream-soft);
+  }
+
+  .mobile-profile-popover-item.active {
+    background-color: var(--primary-teal-light);
+    color: var(--primary-teal);
+    font-weight: 600;
+  }
+
+  .mobile-profile-popover-divider {
+    height: 1px;
+    background-color: var(--border-light);
+    margin: 4px 6px;
+  }
+
+  .mobile-profile-popover-item.mobile-profile-logout {
+    color: #dc2626;
+  }
+
+  .mobile-profile-popover-item.mobile-profile-logout:hover,
+  .mobile-profile-popover-item.mobile-profile-logout:active {
+    background-color: #fef2f2;
   }
 }
