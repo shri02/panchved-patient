@@ -6184,13 +6184,26 @@ body {
     width: 100%;
   }
 
-  .consultations-tabs-bar {
-    gap: 16px;
+  .consultations-tabs-bar,
+  .packages-tabs-bar {
+    gap: 8px;
+    margin-bottom: 16px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .consultations-tabs-bar::-webkit-scrollbar,
+  .packages-tabs-bar::-webkit-scrollbar {
+    display: none;
   }
 
   .consult-tab-btn {
-    font-size: 14px;
-    padding: 10px 4px;
+    font-size: 13.5px;
+    padding: 10px 12px;
+    white-space: nowrap;
+    flex-shrink: 0;
   }
 
   .view-appointment-modal-box {
