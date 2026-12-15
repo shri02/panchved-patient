@@ -91,6 +91,19 @@ document.addEventListener("DOMContentLoaded", () => {
   const toast = document.getElementById("toast");
   const toastMsg = document.getElementById("toastMsg");
 
+  // Auto-fill referral code if opened via doctor/partner referral link (?ref=...)
+  try {
+    const urlParams = new URLSearchParams(window.location.search);
+    const refParam = (urlParams.get("ref") || urlParams.get("referral_code") || "").trim().toUpperCase();
+    if (refParam) {
+      const refInput = document.getElementById("referralCodeInput");
+      if (refInput) {
+        refInput.value = refParam;
+      }
+      localStorage.setItem("ocayur_registration_referral_code", refParam);
+    }
+  } catch (_) {}
+
   let currentYear = 2026;
   let chartInitialized = false;
 
