@@ -111,4 +111,11 @@
   } else {
     initMobileProfilePopover();
   }
+
+  // Load shared notification bell & browser alerts across all portal pages
+  if (!document.querySelector('script[src*="notifications.js"]')) {
+    const notifScript = document.createElement('script');
+    notifScript.src = '../assets/notifications.js?v=20261215_01';
+    document.body.appendChild(notifScript);
+  }
 })();

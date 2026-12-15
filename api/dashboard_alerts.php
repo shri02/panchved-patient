@@ -4,6 +4,28 @@
  * Returns upcoming consultations, upcoming enrolled workshops, and unread doctor messages.
  */
 
+ob_start();
+register_shutdown_function(function () {
+    $err = error_get_last();
+    if ($err && in_array($err['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR], true)) {
+        if (ob_get_length()) {
+            ob_clean();
+        }
+        if (!headers_sent()) {
+            http_response_code(500);
+            header('Content-Type: application/json; charset=utf-8');
+        }
+        echo json_encode([
+            'success' => false,
+            'message' => 'Fatal server error.',
+            'error_type' => 'FatalError',
+            'error_code' => $err['type'],
+            'sqlstate' => null,
+            'error_details' => $err['message'] . ' in ' . $err['file'] . ':' . $err['line']
+        ], JSON_UNESCAPED_UNICODE);
+    }
+});
+
 header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: GET, OPTIONS');
@@ -14,10 +36,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
     exit();
 }
 
-if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
-    session_start();
-}
-
 set_error_handler(function ($errno, $errstr, $errfile, $errline) {
     if (!(error_reporting() & $errno)) {
         return false;
@@ -25,10 +43,18 @@ set_error_handler(function ($errno, $errstr, $errfile, $errline) {
     throw new \ErrorException($errstr, 0, $errno, $errfile, $errline);
 });
 
-mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
-
 try {
-    require_once __DIR__ . '/database.php';
+    if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
+        session_start();
+    }
+
+    mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+
+    $dbPath = __DIR__ . '/database.php';
+    if (!is_file($dbPath)) {
+        throw new \RuntimeException('Missing required file: database.php');
+    }
+    require_once $dbPath;
 
     if (!isset($connection1) || !($connection1 instanceof mysqli)) {
         http_response_code(500);
@@ -95,7 +121,7 @@ try {
     // 1. Upcoming Consultations
     $upcomingConsultations = [];
     if ($tableExists('appointments')) {
-        $cSql = "SELECT id, appointment_id, doctor_name, appointment_date, appointment_time, status
+        $cSql = "SELECT id, appointment_id, doctor_name, appointment_date, appointment_time, status, meet_link
                  FROM appointments
                  WHERE patient_id = ?
                    AND appointment_date >= CURDATE()
@@ -113,7 +139,8 @@ try {
                 'doctor_name' => $row['doctor_name'] ?: 'Doctor',
                 'date' => $row['appointment_date'],
                 'time' => $row['appointment_time'] ?: '',
-                'status' => $row['status'] ?: 'Scheduled'
+                'status' => $row['status'] ?: 'Scheduled',
+                'meet_link' => trim((string)($row['meet_link'] ?? ''))
             ];
         }
         mysqli_stmt_close($cStmt);
@@ -172,7 +199,8 @@ try {
             $unreadThreads[] = [
                 'doctor_id' => (int)$row['doctor_id'],
                 'sender_name' => $row['sender_name'],
-                'unread_count' => $cnt
+                'unread_count' => $cnt,
+                'last_at' => $row['last_at'] ?? ''
             ];
         }
         mysqli_stmt_close($mStmt);
@@ -188,7 +216,11 @@ try {
         ]
     ], JSON_UNESCAPED_UNICODE);
 } catch (mysqli_sql_exception $e) {
+    if (ob_get_length()) {
+        ob_clean();
+    }
     http_response_code(500);
+    header('Content-Type: application/json; charset=utf-8');
     echo json_encode([
         'success' => false,
         'message' => 'Database error: ' . $e->getMessage(),
@@ -198,7 +230,11 @@ try {
         'error_details' => $e->getMessage()
     ], JSON_UNESCAPED_UNICODE);
 } catch (Throwable $e) {
+    if (ob_get_length()) {
+        ob_clean();
+    }
     http_response_code(500);
+    header('Content-Type: application/json; charset=utf-8');
     echo json_encode([
         'success' => false,
         'message' => 'Server error: ' . $e->getMessage(),
