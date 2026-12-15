@@ -443,13 +443,42 @@
     return { alerts, unreadMsgCount, consultAlerts };
   }
 
+  function getPatientQueryParams() {
+    const params = new URLSearchParams();
+    try {
+      const storedUser = JSON.parse(
+        localStorage.getItem('ocayur_patient_user') ||
+        localStorage.getItem('panchved_patient_user') ||
+        localStorage.getItem('ocayur_user') ||
+        localStorage.getItem('panchved_user') ||
+        'null'
+      );
+      const storedPatient = JSON.parse(
+        localStorage.getItem('ocayur_patient') ||
+        localStorage.getItem('panchved_patient') ||
+        'null'
+      );
+      const phone = storedPatient?.phone_number || storedUser?.phone_number || storedUser?.phone || '';
+      const patientId = storedPatient?.patient_id || storedUser?.patient_id || storedPatient?.id || '';
+      const email = storedPatient?.email || storedUser?.email || '';
+      if (phone) params.set('phone', String(phone));
+      if (patientId) params.set('patient_id', String(patientId));
+      if (email) params.set('email', String(email));
+    } catch {
+      // Ignore storage parse errors
+    }
+    params.set('_t', String(Date.now()));
+    return params.toString();
+  }
+
   async function pollAlerts(force = false) {
     const now = Date.now();
     if (!force && now - lastPollAt < 2000) return;
     lastPollAt = now;
 
     try {
-      const res = await fetch(`../api/dashboard_alerts.php?_t=${now}`, {
+      const qs = getPatientQueryParams();
+      const res = await fetch(`../api/dashboard_alerts.php?${qs}`, {
         credentials: 'same-origin',
         cache: 'no-store'
       });
