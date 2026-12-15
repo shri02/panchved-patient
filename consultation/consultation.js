@@ -1044,11 +1044,50 @@ document.addEventListener('DOMContentLoaded', () => {
         rxDiagnosis.textContent = (rx.diagnosis || '--') + diagTypeStr;
       }
     }
+    function formatPrakurtiHtml(rawStr) {
+      const raw = String(rawStr || '').trim();
+      if (!raw) return '';
+      const segments = raw.split('|').map(s => s.trim()).filter(Boolean);
+      let dosha = '';
+      const traits = [];
+      const notes = [];
+
+      segments.forEach((seg, idx) => {
+        if (seg.includes(':')) {
+          seg.split(',').map(p => p.trim()).filter(Boolean).forEach(pair => {
+            const ci = pair.indexOf(':');
+            if (ci > 0) {
+              traits.push({ key: pair.slice(0, ci).trim(), val: pair.slice(ci + 1).trim() });
+            } else {
+              notes.push(pair);
+            }
+          });
+        } else if (idx === 0 && !dosha) {
+          dosha = seg;
+        } else {
+          notes.push(seg);
+        }
+      });
+
+      let html = '';
+      if (dosha) {
+        html += `<div class="rx-prakurti-header"><span class="rx-prakurti-dosha-pill">${escapeHtml(dosha)}</span></div>`;
+      }
+      if (traits.length) {
+        html += `<div class="rx-prakurti-traits">${traits.map(t => `<span class="rx-prakurti-trait"><span class="rx-prakurti-trait-key">${escapeHtml(t.key)}:</span> ${escapeHtml(t.val)}</span>`).join('')}</div>`;
+      }
+      if (notes.length) {
+        html += `<div class="rx-prakurti-note">${escapeHtml(notes.join(' | '))}</div>`;
+      }
+      return html || escapeHtml(raw);
+    }
+
     const rxPrakurtiRow = document.getElementById('rxPrakurtiRow');
     const rxPrakurti = document.getElementById('rxPrakurti');
     if (rxPrakurtiRow && rxPrakurti) {
       if (rx.prakurti_analysis) {
-        rxPrakurti.textContent = rx.prakurti_analysis;
+        rxPrakurtiRow.classList.add('rx-prakurti-row');
+        rxPrakurti.innerHTML = formatPrakurtiHtml(rx.prakurti_analysis);
         rxPrakurtiRow.style.display = '';
       } else {
         rxPrakurtiRow.style.display = 'none';
