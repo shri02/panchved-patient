@@ -1,9 +1,13 @@
 (function () {
   const SEEN_STORAGE_KEY = 'ocayur_notified_keys_v1';
-  const POLL_INTERVAL_MS = 45000;
+  const READ_STORAGE_KEY = 'ocayur_read_notifs_v1';
+  const DISMISSED_PROMPT_KEY = 'ocayur_notif_prompt_dismissed_v1';
+  const POLL_INTERVAL_MS = window.location.pathname.toLowerCase().includes('/chat/') ? 5000 : 12000;
 
   let activeAlerts = [];
   let isInitialFetch = true;
+  let lastSnapshot = '';
+  let lastPollAt = 0;
   let activePopover = null;
   let activeBellBtn = null;
 
@@ -24,9 +28,9 @@
     return `${y}-${m}-${d}`;
   }
 
-  function getSeenKeys() {
+  function loadKeySet(storageKey) {
     try {
-      const raw = localStorage.getItem(SEEN_STORAGE_KEY);
+      const raw = localStorage.getItem(storageKey);
       const parsed = raw ? JSON.parse(raw) : [];
       return Array.isArray(parsed) ? new Set(parsed) : new Set();
     } catch {
@@ -34,10 +38,10 @@
     }
   }
 
-  function saveSeenKeys(set) {
+  function saveKeySet(storageKey, set) {
     try {
-      const arr = Array.from(set).slice(-60);
-      localStorage.setItem(SEEN_STORAGE_KEY, JSON.stringify(arr));
+      const arr = Array.from(set).slice(-80);
+      localStorage.setItem(storageKey, JSON.stringify(arr));
     } catch {
       // Ignore storage quota errors
     }
@@ -105,6 +109,57 @@
     }
   }
 
+  function mountPermissionBanner() {
+    if (!('Notification' in window) || Notification.permission !== 'default') return;
+    try {
+      if (localStorage.getItem(DISMISSED_PROMPT_KEY) === '1') return;
+    } catch {
+      // ignore
+    }
+    if (document.getElementById('notifOptInBanner')) return;
+
+    const banner = document.createElement('div');
+    banner.id = 'notifOptInBanner';
+    banner.className = 'notif-optin-banner';
+    banner.innerHTML = `
+      <div class="notif-optin-text">
+        <strong>Stay updated</strong> — Enable alerts for doctor messages &amp; consultation links.
+      </div>
+      <div class="notif-optin-actions">
+        <button type="button" class="notif-optin-allow" id="notifOptInAllowBtn">Enable</button>
+        <button type="button" class="notif-optin-dismiss" id="notifOptInDismissBtn" aria-label="Dismiss">&times;</button>
+      </div>
+    `;
+
+    const mainContent = document.querySelector('.dashboard-main-content');
+    if (mainContent) {
+      mainContent.insertBefore(banner, mainContent.firstChild);
+    } else {
+      document.body.insertBefore(banner, document.body.firstChild);
+    }
+
+    document.getElementById('notifOptInAllowBtn')?.addEventListener('click', async () => {
+      try {
+        await Notification.requestPermission();
+      } catch {
+        // ignore
+      }
+      banner.remove();
+      if (activePopover && activePopover.classList.contains('open')) {
+        renderPopoverContent();
+      }
+    });
+
+    document.getElementById('notifOptInDismissBtn')?.addEventListener('click', () => {
+      try {
+        localStorage.setItem(DISMISSED_PROMPT_KEY, '1');
+      } catch {
+        // ignore
+      }
+      banner.remove();
+    });
+  }
+
   function ensurePopover() {
     if (activePopover) return activePopover;
     const pop = document.createElement('div');
@@ -154,9 +209,16 @@
 
     const rect = btn.getBoundingClientRect();
     const topPos = Math.round(rect.bottom + 8);
-    const rightPos = Math.max(12, Math.round(window.innerWidth - rect.right));
     pop.style.top = `${topPos}px`;
-    pop.style.right = `${rightPos}px`;
+
+    if (window.innerWidth <= 820) {
+      pop.style.left = '12px';
+      pop.style.right = '12px';
+    } else {
+      pop.style.left = '';
+      const rightPos = Math.max(12, Math.round(window.innerWidth - rect.right));
+      pop.style.right = `${rightPos}px`;
+    }
 
     pop.classList.add('open');
     pop.setAttribute('aria-hidden', 'false');
@@ -174,11 +236,25 @@
     return '<button type="button" class="notif-enable-btn" id="notifEnableBrowserBtn">Enable Alerts</button>';
   }
 
+  function markAllAsRead() {
+    if (activeAlerts.length === 0) return;
+    const readSet = loadKeySet(READ_STORAGE_KEY);
+    activeAlerts.forEach((a) => readSet.add(a.key));
+    saveKeySet(READ_STORAGE_KEY, readSet);
+    activeAlerts = [];
+    updateBadges(0, 0);
+    renderPopoverContent();
+  }
+
   function renderPopoverContent() {
     const pop = ensurePopover();
+    const markReadHtml = activeAlerts.length > 0
+      ? '<button type="button" class="notif-mark-read-btn" id="notifMarkAllReadBtn">Mark all read</button>'
+      : '';
+
     const listHtml = activeAlerts.length
       ? activeAlerts.map((item) => `
-          <a href="${escapeHtml(item.href)}" class="notif-item notif-item-${escapeHtml(item.type)}" ${item.external ? 'target="_blank" rel="noopener noreferrer"' : ''}>
+          <a href="${escapeHtml(item.href)}" class="notif-item notif-item-${escapeHtml(item.type)}" data-notif-key="${escapeHtml(item.key)}" ${item.external ? 'target="_blank" rel="noopener noreferrer"' : ''}>
             <span class="notif-item-dot" aria-hidden="true"></span>
             <div class="notif-item-body">
               <div class="notif-item-title">${escapeHtml(item.title)}</div>
@@ -191,10 +267,21 @@
     pop.innerHTML = `
       <div class="notif-popover-header">
         <span class="notif-popover-title">Notifications</span>
-        ${getPermissionUiHtml()}
+        <div class="notif-popover-header-actions">
+          ${markReadHtml}
+          ${getPermissionUiHtml()}
+        </div>
       </div>
       <div class="notif-popover-list">${listHtml}</div>
     `;
+
+    const markAllBtn = pop.querySelector('#notifMarkAllReadBtn');
+    if (markAllBtn) {
+      markAllBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        markAllAsRead();
+      });
+    }
 
     const enableBtn = pop.querySelector('#notifEnableBrowserBtn');
     if (enableBtn && 'Notification' in window) {
@@ -202,6 +289,7 @@
         e.stopPropagation();
         try {
           await Notification.requestPermission();
+          document.getElementById('notifOptInBanner')?.remove();
           renderPopoverContent();
         } catch {
           // Ignore permission prompt errors
@@ -271,14 +359,16 @@
         n.close();
       };
     } catch {
-      // Ignore Notification constructor errors on unsupported environments
+      // Ignore Notification constructor errors
     }
   }
 
   function buildAlertsFromResponse(data) {
     const alerts = [];
     const today = getTodayIso();
+    const readSet = loadKeySet(READ_STORAGE_KEY);
     let consultAlerts = 0;
+    let unreadMsgCount = 0;
 
     const threads = (data.unread_messages && Array.isArray(data.unread_messages.threads))
       ? data.unread_messages.threads
@@ -286,9 +376,12 @@
     threads.forEach((t) => {
       const count = Number(t.unread_count || 0);
       if (count <= 0) return;
+      const key = `msg_${t.doctor_id}_${t.last_at || count}`;
+      if (readSet.has(key)) return;
+      unreadMsgCount += count;
       const name = t.sender_name || 'Doctor';
       alerts.push({
-        key: `msg_${t.doctor_id}_${t.last_at || count}`,
+        key,
         type: 'message',
         title: `New message from ${name}`,
         subtitle: `${count} unread message${count > 1 ? 's' : ''}`,
@@ -302,51 +395,75 @@
       const hasMeet = Boolean(c.meet_link && String(c.meet_link).trim() !== '');
       const isToday = c.date === today;
       if (hasMeet) {
-        consultAlerts++;
-        alerts.push({
-          key: `meet_${c.id}_${c.meet_link}`,
-          type: 'meet',
-          title: `Meet link ready with ${c.doctor_name || 'Doctor'}`,
-          subtitle: `${c.date || ''} ${c.time ? '• ' + c.time : ''}`.trim(),
-          href: c.meet_link,
-          external: true
-        });
+        const key = `meet_${c.id}_${c.meet_link}`;
+        if (!readSet.has(key)) {
+          consultAlerts++;
+          alerts.push({
+            key,
+            type: 'meet',
+            title: `Meet link ready with ${c.doctor_name || 'Doctor'}`,
+            subtitle: `${c.date || ''} ${c.time ? '• ' + c.time : ''}`.trim(),
+            href: c.meet_link,
+            external: true
+          });
+        }
       } else if (isToday) {
-        consultAlerts++;
-        alerts.push({
-          key: `consult_today_${c.id}_${c.date}`,
-          type: 'consultation',
-          title: `Consultation today with ${c.doctor_name || 'Doctor'}`,
-          subtitle: c.time ? `Scheduled at ${c.time}` : 'Scheduled today',
-          href: '../consultation/consultation.html',
-          external: false
-        });
+        const key = `consult_today_${c.id}_${c.date}`;
+        if (!readSet.has(key)) {
+          consultAlerts++;
+          alerts.push({
+            key,
+            type: 'consultation',
+            title: `Consultation today with ${c.doctor_name || 'Doctor'}`,
+            subtitle: c.time ? `Scheduled at ${c.time}` : 'Scheduled today',
+            href: '../consultation/consultation.html',
+            external: false
+          });
+        }
       }
     });
 
     const workshops = Array.isArray(data.upcoming_workshops) ? data.upcoming_workshops : [];
     workshops.forEach((w) => {
       if (w.date === today) {
-        alerts.push({
-          key: `workshop_today_${w.id}_${w.date}`,
-          type: 'workshop',
-          title: `Workshop today: ${w.title || 'Workshop'}`,
-          subtitle: w.time ? `Starts at ${w.time}` : 'Scheduled today',
-          href: '../courses/courses.html',
-          external: false
-        });
+        const key = `workshop_today_${w.id}_${w.date}`;
+        if (!readSet.has(key)) {
+          alerts.push({
+            key,
+            type: 'workshop',
+            title: `Workshop today: ${w.title || 'Workshop'}`,
+            subtitle: w.time ? `Starts at ${w.time}` : 'Scheduled today',
+            href: '../courses/courses.html',
+            external: false
+          });
+        }
       }
     });
 
-    return { alerts, unreadMsgCount: Number(data.unread_messages?.total || 0), consultAlerts };
+    return { alerts, unreadMsgCount, consultAlerts };
   }
 
-  async function pollAlerts() {
+  async function pollAlerts(force = false) {
+    const now = Date.now();
+    if (!force && now - lastPollAt < 2000) return;
+    lastPollAt = now;
+
     try {
-      const res = await fetch('../api/dashboard_alerts.php', { credentials: 'same-origin' });
+      const res = await fetch(`../api/dashboard_alerts.php?_t=${now}`, {
+        credentials: 'same-origin',
+        cache: 'no-store'
+      });
       if (!res.ok) return;
       const data = await res.json();
       if (!data || !data.success) return;
+
+      const snapshot = JSON.stringify({
+        c: data.upcoming_consultations || [],
+        w: data.upcoming_workshops || [],
+        m: data.unread_messages || {}
+      });
+      const dataChanged = !isInitialFetch && lastSnapshot !== '' && snapshot !== lastSnapshot;
+      lastSnapshot = snapshot;
 
       const { alerts, unreadMsgCount, consultAlerts } = buildAlertsFromResponse(data);
       activeAlerts = alerts;
@@ -356,7 +473,7 @@
         renderPopoverContent();
       }
 
-      const seen = getSeenKeys();
+      const seen = loadKeySet(SEEN_STORAGE_KEY);
       const newlyArrived = alerts.filter((a) => !seen.has(a.key));
       if (newlyArrived.length > 0) {
         newlyArrived.forEach((item) => {
@@ -365,10 +482,14 @@
             triggerBrowserNotification(item);
           }
         });
-        saveSeenKeys(seen);
+        saveKeySet(SEEN_STORAGE_KEY, seen);
         if (!isInitialFetch) {
           showInAppToast(newlyArrived[0].title);
         }
+      }
+
+      if (dataChanged) {
+        window.dispatchEvent(new CustomEvent('ocayur:alerts-updated', { detail: data }));
       }
       isInitialFetch = false;
     } catch {
@@ -378,12 +499,23 @@
 
   function init() {
     mountBellButtons();
-    pollAlerts();
+    mountPermissionBanner();
+    pollAlerts(true);
     setInterval(() => {
       if (document.visibilityState === 'visible') {
         pollAlerts();
       }
     }, POLL_INTERVAL_MS);
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        pollAlerts();
+      }
+    });
+
+    window.addEventListener('focus', () => {
+      pollAlerts();
+    });
   }
 
   if (document.readyState === 'loading') {

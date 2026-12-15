@@ -889,6 +889,10 @@ document.addEventListener('DOMContentLoaded', () => {
   // Expose global refresh function
   window.refreshAppointments = () => loadAppointmentsFromDB(true);
 
+  window.addEventListener('ocayur:alerts-updated', () => {
+    loadAppointmentsFromDB(false);
+  });
+
   // Fetch appointments dynamically from database on load
   loadAppointmentsFromDB();
 

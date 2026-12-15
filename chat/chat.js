@@ -234,7 +234,8 @@ document.addEventListener('DOMContentLoaded', () => {
       if (cachedPatientId) params.set('patient_id', String(cachedPatientId));
       if (cachedEmail) params.set('email', cachedEmail);
 
-      const res = await fetch(`../api/chat.php?${params.toString()}`);
+      params.set('_t', String(Date.now()));
+      const res = await fetch(`../api/chat.php?${params.toString()}`, { cache: 'no-store' });
       const data = await res.json();
 
       if (data.table_missing) {
@@ -607,6 +608,10 @@ document.addEventListener('DOMContentLoaded', () => {
       loadChatData(activeDoctorId, true);
     });
   }
+
+  window.addEventListener('ocayur:alerts-updated', () => {
+    loadChatData(activeDoctorId, false);
+  });
 
   // Initialize
   loadChatData(activeDoctorId);

@@ -467,6 +467,10 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   renderAllCharts();
+  window.addEventListener('ocayur:alerts-updated', () => {
+    fetchDashboardData();
+  });
+
   fetchDashboardData().then(() => {
     setTimeout(() => {
       fetchAndCheckUpcomingEvents(false);
