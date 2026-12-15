@@ -1,7 +1,7 @@
 (function () {
   const SEEN_STORAGE_KEY = 'ocayur_notified_keys_v1';
   const READ_STORAGE_KEY = 'ocayur_read_notifs_v1';
-  const DISMISSED_PROMPT_KEY = 'ocayur_notif_prompt_dismissed_v1';
+  const SESSION_PROMPT_KEY = 'ocayur_notif_prompt_shown_session_v1';
   const POLL_INTERVAL_MS = window.location.pathname.toLowerCase().includes('/chat/') ? 5000 : 12000;
 
   let activeAlerts = [];
@@ -112,31 +112,42 @@
   function mountPermissionBanner() {
     if (!('Notification' in window) || Notification.permission !== 'default') return;
     try {
-      if (localStorage.getItem(DISMISSED_PROMPT_KEY) === '1') return;
+      if (sessionStorage.getItem(SESSION_PROMPT_KEY) === '1') return;
+      sessionStorage.setItem(SESSION_PROMPT_KEY, '1');
     } catch {
       // ignore
     }
-    if (document.getElementById('notifOptInBanner')) return;
+    if (document.getElementById('notifOptInModal')) return;
 
-    const banner = document.createElement('div');
-    banner.id = 'notifOptInBanner';
-    banner.className = 'notif-optin-banner';
-    banner.innerHTML = `
-      <div class="notif-optin-text">
-        <strong>Stay updated</strong> — Enable alerts for doctor messages &amp; consultation links.
-      </div>
-      <div class="notif-optin-actions">
-        <button type="button" class="notif-optin-allow" id="notifOptInAllowBtn">Enable</button>
-        <button type="button" class="notif-optin-dismiss" id="notifOptInDismissBtn" aria-label="Dismiss">&times;</button>
+    const overlay = document.createElement('div');
+    overlay.id = 'notifOptInModal';
+    overlay.className = 'notif-optin-modal-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-labelledby', 'notifOptInTitle');
+    overlay.innerHTML = `
+      <div class="notif-optin-modal-box">
+        <div class="notif-optin-modal-icon" aria-hidden="true">
+          ${getBellSvg()}
+        </div>
+        <h2 class="notif-optin-modal-title" id="notifOptInTitle">Stay Updated</h2>
+        <p class="notif-optin-modal-desc">
+          Enable notifications so you never miss a doctor message, Google Meet link, or upcoming consultation.
+        </p>
+        <div class="notif-optin-modal-actions">
+          <button type="button" class="notif-optin-allow" id="notifOptInAllowBtn">Enable Notifications</button>
+          <button type="button" class="notif-optin-later" id="notifOptInDismissBtn">Not Now</button>
+        </div>
       </div>
     `;
 
-    const mainContent = document.querySelector('.dashboard-main-content');
-    if (mainContent) {
-      mainContent.insertBefore(banner, mainContent.firstChild);
-    } else {
-      document.body.insertBefore(banner, document.body.firstChild);
-    }
+    document.body.appendChild(overlay);
+    requestAnimationFrame(() => overlay.classList.add('open'));
+
+    const closeModal = () => {
+      overlay.classList.remove('open');
+      setTimeout(() => overlay.remove(), 180);
+    };
 
     document.getElementById('notifOptInAllowBtn')?.addEventListener('click', async () => {
       try {
@@ -144,19 +155,15 @@
       } catch {
         // ignore
       }
-      banner.remove();
+      closeModal();
       if (activePopover && activePopover.classList.contains('open')) {
         renderPopoverContent();
       }
     });
 
-    document.getElementById('notifOptInDismissBtn')?.addEventListener('click', () => {
-      try {
-        localStorage.setItem(DISMISSED_PROMPT_KEY, '1');
-      } catch {
-        // ignore
-      }
-      banner.remove();
+    document.getElementById('notifOptInDismissBtn')?.addEventListener('click', closeModal);
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) closeModal();
     });
   }
 
@@ -539,6 +546,14 @@
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
         pollAlerts();
+      }
+    });
+
+    document.getElementById('confirmLogoutBtn')?.addEventListener('click', () => {
+      try {
+        sessionStorage.removeItem(SESSION_PROMPT_KEY);
+      } catch {
+        // ignore
       }
     });
 
