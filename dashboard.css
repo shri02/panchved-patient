@@ -7183,3 +7183,162 @@ body {
     background-color: #fef2f2;
   }
 }
+
+/* ========================================================
+   Mobile Card Layout for Consultation Tables (<= 820px)
+   Desktop (> 820px) remains a standard table.
+   ======================================================== */
+@media (max-width: 820px) {
+  .consultation-table-card {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    overflow: visible;
+    margin-bottom: 16px;
+  }
+
+  .table-responsive-wrapper {
+    overflow-x: visible;
+  }
+
+  .consultations-data-table,
+  .consultations-data-table tbody {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .consultations-data-table thead {
+    display: none;
+  }
+
+  .consultations-data-table tbody tr:not(.no-records-row):not(:has(td[colspan])) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      "date id"
+      "time duration"
+      "doctor doctor"
+      "agenda agenda"
+      "action action";
+    gap: 5px 12px;
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-card);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+    box-shadow: var(--card-shadow);
+  }
+
+  .consultations-data-table tbody tr:not(.no-records-row):not(:has(td[colspan])):hover {
+    background-color: var(--bg-card);
+  }
+
+  .consultations-data-table tbody tr:not(.no-records-row):not(:has(td[colspan])) td {
+    padding: 0;
+    border-bottom: none;
+    min-width: 0;
+  }
+
+  .consultations-data-table .table-date-cell {
+    grid-area: date;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-main);
+    align-self: center;
+  }
+
+  .consultations-data-table .table-id-cell {
+    grid-area: id;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-muted) !important;
+    background-color: var(--brand-cream-soft);
+    border: 1px solid var(--border-light);
+    padding: 2px 8px !important;
+    border-radius: 6px;
+    justify-self: end;
+    align-self: center;
+  }
+
+  .consultations-data-table .table-time-cell {
+    grid-area: time;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--primary-teal);
+  }
+
+  .consultations-data-table .table-duration-cell {
+    grid-area: duration;
+    font-size: 12.5px;
+    color: var(--text-muted);
+    justify-self: end;
+  }
+
+  .consultations-data-table .table-doctor-cell {
+    grid-area: doctor;
+    font-size: 15px;
+    font-weight: 700;
+    color: #111827;
+    white-space: normal;
+    padding-top: 4px !important;
+  }
+
+  .consultations-data-table .table-agenda-cell {
+    grid-area: agenda;
+    font-size: 13.5px;
+    color: var(--text-body);
+    max-width: 100%;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.45;
+  }
+
+  .consultations-data-table .table-action-cell {
+    grid-area: action;
+    display: flex !important;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 8px;
+    padding-top: 10px !important;
+    margin-top: 4px;
+    border-top: 1px solid var(--border-light) !important;
+  }
+
+  .consultations-data-table .table-action-cell a,
+  .consultations-data-table .table-action-cell button,
+  .consultations-data-table .table-action-cell .meet-pending-badge {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 9px 12px !important;
+    font-size: 13px !important;
+    border-radius: 8px !important;
+  }
+
+  /* Empty / Loading rows */
+  .consultations-data-table tbody tr.no-records-row,
+  .consultations-data-table tbody tr:has(td[colspan]) {
+    display: block;
+    width: 100%;
+    background: var(--bg-card);
+    border: 1px solid var(--border-card);
+    border-radius: 14px;
+  }
+
+  .consultations-data-table tbody tr.no-records-row td,
+  .consultations-data-table tbody tr:has(td[colspan]) td {
+    display: block;
+    width: 100%;
+    border-bottom: none;
+  }
+
+  .table-pagination-footer {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-card);
+    border-radius: 12px;
+    padding: 12px 14px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+}
