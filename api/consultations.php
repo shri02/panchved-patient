@@ -4,6 +4,29 @@
  * Handles appointment listing and consultation bookings.
  */
 
+ob_start();
+
+register_shutdown_function(function () {
+    $err = error_get_last();
+    if ($err && in_array($err['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR], true)) {
+        if (ob_get_length()) {
+            ob_clean();
+        }
+        if (!headers_sent()) {
+            header('Content-Type: application/json; charset=utf-8');
+        }
+        http_response_code(500);
+        echo json_encode([
+            'success' => false,
+            'message' => 'Fatal server error.',
+            'error_type' => 'fatal_error',
+            'error_code' => $err['type'],
+            'sqlstate' => null,
+            'error_details' => $err['message'] . ' in ' . $err['file'] . ':' . $err['line']
+        ], JSON_UNESCAPED_UNICODE);
+    }
+});
+
 header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
@@ -14,23 +37,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit;
 }
 
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
-set_error_handler(function($errno, $errstr, $errfile, $errline) {
-    if (!(error_reporting() & $errno)) {
-        return false;
-    }
-    throw new \ErrorException($errstr, 0, $errno, $errfile, $errline);
-});
-
-mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
-
 try {
-require_once __DIR__ . '/database.php';
-require_once __DIR__ . '/activity_logger.php';
-date_default_timezone_set('Asia/Kolkata');
+    set_error_handler(function($errno, $errstr, $errfile, $errline) {
+        if (!(error_reporting() & $errno)) {
+            return false;
+        }
+        throw new \ErrorException($errstr, 0, $errno, $errfile, $errline);
+    });
+
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
+
+    mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+
+    $dbFile = __DIR__ . '/database.php';
+    if (!is_file($dbFile)) {
+        throw new RuntimeException('Required database configuration file not found.');
+    }
+    require_once $dbFile;
+
+    $loggerFile = __DIR__ . '/activity_logger.php';
+    if (!is_file($loggerFile)) {
+        throw new RuntimeException('Required activity logger file not found.');
+    }
+    require_once $loggerFile;
+
+    date_default_timezone_set('Asia/Kolkata');
 
 function sendJsonResponse($success, $message, $data = [], $statusCode = 200) {
     http_response_code($statusCode);
@@ -190,7 +223,30 @@ function resolvePrescriptionPayload($appt, $patientsMap, $doctorsMap, $prescByAp
     $resolvedNotes = !empty($appt['notes']) ? $appt['notes'] : ($prescRow['notes'] ?? ($parsedApptPresc['notes'] ?? ''));
 
     $referralDoc  = $prescRow['doctor_name'] ?? ($parsedApptPresc['doctor_name'] ?? (!empty($doctorName) ? $doctorName : 'Doctor'));
-    $referralSpec = $prescRow['doctor_specialty'] ?? ($parsedApptPresc['doctor_specialty'] ?? ($dRow['expertise'] ?? 'Ayurvedic Medicine'));
+    if (!$dRow) {
+        $prescDocId = (int)($prescRow['doctor_id'] ?? 0);
+        if ($prescDocId > 0 && isset($doctorsMap[$prescDocId])) {
+            $dRow = $doctorsMap[$prescDocId];
+        } elseif (!empty($referralDoc)) {
+            $cleanRefDoc = trim(preg_replace('/^(Dr\.?\s*)+/i', '', $referralDoc));
+            foreach ($doctorsMap as $d) {
+                $cleanMapDoc = trim(preg_replace('/^(Dr\.?\s*)+/i', '', (string)($d['full_name'] ?? '')));
+                if ($cleanRefDoc !== '' && strcasecmp($cleanMapDoc, $cleanRefDoc) === 0) {
+                    $dRow = $d;
+                    break;
+                }
+            }
+        }
+    }
+    $referralSpec = !empty($prescRow['doctor_specialty']) ? $prescRow['doctor_specialty'] : ($parsedApptPresc['doctor_specialty'] ?? ($dRow['expertise'] ?? 'Ayurvedic Medicine'));
+    $docStudies = trim((string)($dRow['studies'] ?? $dRow['qualification'] ?? $dRow['qualifications'] ?? $dRow['degree'] ?? ''));
+    $docProfession = trim((string)($dRow['profession'] ?? ''));
+    $docQualParts = array_filter([$docStudies, $docProfession], fn($v) => $v !== '');
+    $docQualification = !empty($docQualParts) ? implode(', ', $docQualParts) : trim((string)($dRow['area'] ?? ''));
+    $docRegFromTable = trim((string)($dRow['registration_number'] ?? $dRow['reg_no'] ?? $dRow['registration_no'] ?? ''));
+    $resolvedRegNo = ($docRegFromTable !== '' && $docRegFromTable !== '-' && $docRegFromTable !== '--')
+        ? $docRegFromTable
+        : (trim((string)($prescRow['doctor_reg_no'] ?? ($parsedApptPresc['doctor_reg_no'] ?? ''))));
     $referralPhone = $prescRow['doctor_phone'] ?? ($dRow['phone_number'] ?? '');
     $referralEmail = $prescRow['doctor_email'] ?? ($dRow['email'] ?? '');
 
@@ -231,7 +287,10 @@ function resolvePrescriptionPayload($appt, $patientsMap, $doctorsMap, $prescByAp
         'referral'             => $decodeJsonField($prescRow['referral'] ?? null, $parsedApptPresc['referral'] ?? null),
         'referred_doctor'      => $referralDoc,
         'referred_specialty'   => $referralSpec,
-        'doctor_reg_no'        => $prescRow['doctor_reg_no'] ?? ($parsedApptPresc['doctor_reg_no'] ?? ''),
+        'doctor_studies'       => $docStudies,
+        'doctor_profession'    => $docProfession,
+        'doctor_qualification' => $docQualification,
+        'doctor_reg_no'        => $resolvedRegNo,
         'digital_signature'    => $prescRow['digital_signature'] ?? ($parsedApptPresc['digital_signature'] ?? ''),
         'include_qr'           => isset($prescRow['include_qr']) ? (bool)$prescRow['include_qr'] : ($parsedApptPresc['include_qr'] ?? true),
         'support_phone'        => $referralPhone,
@@ -609,6 +668,9 @@ sendJsonResponse(true, 'Consultation appointment booked successfully!', [
     'status'      => 'Scheduled'
 ]);
 } catch (mysqli_sql_exception $e) {
+    if (ob_get_length()) {
+        ob_clean();
+    }
     if (!headers_sent()) {
         header('Content-Type: application/json; charset=utf-8');
         http_response_code(500);
@@ -622,6 +684,9 @@ sendJsonResponse(true, 'Consultation appointment booked successfully!', [
         'error_details' => $e->getMessage()
     ], JSON_UNESCAPED_UNICODE);
 } catch (Throwable $e) {
+    if (ob_get_length()) {
+        ob_clean();
+    }
     if (!headers_sent()) {
         header('Content-Type: application/json; charset=utf-8');
         http_response_code(500);
