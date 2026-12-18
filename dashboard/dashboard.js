@@ -109,6 +109,124 @@ document.addEventListener('DOMContentLoaded', () => {
     return `${period} ${fullName}!`;
   };
 
+  // Format Prakurti trait value to readable label
+  const PRAKURTI_VALUE_LABELS = {
+    // Appetite
+    irregular: 'Irregular (Vata)',
+    strong: 'Strong / Sharp (Pitta)',
+    very_good: 'Strong / Sharp (Pitta)',
+    mild: 'Mild / Slow (Kapha)',
+    poor: 'Mild / Slow (Kapha)',
+    // Sleep Type
+    light: 'Light / Disturbed (Vata)',
+    disturbed: 'Light / Disturbed (Vata)',
+    moderate: 'Moderate (Pitta)',
+    owl: 'Moderate (Pitta)',
+    deep: 'Deep / Heavy (Kapha)',
+    // Skin Type
+    dry_rough: 'Dry / Rough (Vata)',
+    warm_sensitive: 'Warm / Sensitive (Pitta)',
+    sensitive: 'Warm / Sensitive (Pitta)',
+    soft_smooth: 'Soft / Smooth / Oily (Kapha)',
+    soft_moist: 'Soft / Smooth / Oily (Kapha)',
+    oily: 'Soft / Smooth / Oily (Kapha)',
+    // Hair Type
+    dry_frizzy: 'Dry / Frizzy (Vata)',
+    fine_soft: 'Fine / Soft (Pitta)',
+    thinning: 'Fine / Soft (Pitta)',
+    thick_dense: 'Thick / Dense (Kapha)',
+    thick_wavy: 'Thick / Dense (Kapha)',
+    oily_fine: 'Thick / Dense (Kapha)',
+    // Bowel Movement
+    irregular_constipation: 'Irregular / Constipation (Vata)',
+    hard_dry: 'Irregular / Constipation (Vata)',
+    less_than_once: 'Irregular / Constipation (Vata)',
+    regular_frequent: 'Regular / Frequent (Pitta)',
+    loose_urgent: 'Regular / Frequent (Pitta)',
+    more_than_once: 'Regular / Frequent (Pitta)',
+    slow_heavy: 'Slow / Heavy (Kapha)',
+    once_comfortable: 'Slow / Heavy (Kapha)',
+    // Stress Response
+    anxiety_worry: 'Anxiety / Worry (Vata)',
+    worry_anxiety: 'Anxiety / Worry (Vata)',
+    irritability_anger: 'Irritability / Anger (Pitta)',
+    calm_withdrawn: 'Calm / Withdrawn (Kapha)',
+    withdrawal_sluggish: 'Calm / Withdrawn (Kapha)',
+    // Body Temperature
+    cold_hands_feet: 'Cold Hands & Feet (Vata)',
+    feels_cold: 'Cold Hands & Feet (Vata)',
+    cold_hands_legs: 'Cold Hands & Feet (Vata)',
+    feels_hot: 'Feels Hot Easily (Pitta)',
+    warm_legs_hands: 'Feels Hot Easily (Pitta)',
+    cool_comfortable: 'Cool & Comfortable (Kapha)',
+    cool_stable: 'Cool & Comfortable (Kapha)',
+    normal_stable: 'Cool & Comfortable (Kapha)',
+    // Physical Activity
+    variable_restless: 'Variable / Restless (Vata)',
+    quick_irregular: 'Variable / Restless (Vata)',
+    active_intense: 'Active / Intense (Pitta)',
+    steady_relaxed: 'Steady / Relaxed (Kapha)',
+    // Direct dosha fallbacks
+    vata: 'Vata',
+    pitta: 'Pitta',
+    kapha: 'Kapha'
+  };
+
+  const formatPrakurtiValue = (rawValue) => {
+    const val = String(rawValue || '').trim();
+    if (!val) return '';
+    const key = val.toLowerCase();
+    if (PRAKURTI_VALUE_LABELS[key]) return PRAKURTI_VALUE_LABELS[key];
+    return val
+      .replace(/_/g, ' ')
+      .replace(/\b\w/g, (ch) => ch.toUpperCase());
+  };
+
+  const renderPrakurtiAnalysis = (patient) => {
+    const badgeEl = document.getElementById('prakurtiProfileBadge');
+    const gridEl = document.getElementById('prakurtiTraitsGrid');
+    if (!gridEl) return;
+
+    const profileType = String(patient?.patient_profile || '').trim();
+    if (badgeEl) {
+      badgeEl.textContent = profileType || 'Not Assessed';
+    }
+
+    const traits = [
+      { label: 'Appetite', value: patient?.appetite },
+      { label: 'Sleep Type', value: patient?.sleep_type },
+      { label: 'Skin Type', value: patient?.skin_type },
+      { label: 'Hair Type', value: patient?.hair_type },
+      { label: 'Bowel Movement', value: patient?.bowel_movement },
+      { label: 'Stress Response', value: patient?.stress_response },
+      { label: 'Body Temperature', value: patient?.body_temperature },
+      { label: 'Physical Activity', value: patient?.physical_activity }
+    ];
+
+    const hasAnyTrait = traits.some((t) => String(t.value || '').trim() !== '');
+
+    if (!hasAnyTrait && !profileType) {
+      gridEl.innerHTML = `
+        <div class="prakurti-empty-state">
+          No Prakurti analysis recorded yet. Click <strong>Edit</strong> to complete your Prakurti assessment in your profile.
+        </div>
+      `;
+      return;
+    }
+
+    gridEl.innerHTML = traits
+      .map((trait) => {
+        const formatted = formatPrakurtiValue(trait.value) || 'Not specified';
+        return `
+          <div class="prakurti-trait-item">
+            <span class="prakurti-trait-label">${escapeHtml(trait.label)}</span>
+            <span class="prakurti-trait-value">${escapeHtml(formatted)}</span>
+          </div>
+        `;
+      })
+      .join('');
+  };
+
   // Update UI with authenticated patient details
   const applyDashboardPatient = (user, patient) => {
     const fullName = patient?.full_name || user?.full_name || 'Patient';
@@ -127,6 +245,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (patientId) {
       const patientIdEl = document.getElementById('patientId');
       if (patientIdEl) patientIdEl.textContent = patientId;
+    }
+
+    if (patient) {
+      renderPrakurtiAnalysis(patient);
     }
   };
 

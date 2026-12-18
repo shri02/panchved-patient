@@ -4,6 +4,29 @@
  * Endpoint: /api/dashboard_stats.php
  */
 
+ob_start();
+
+register_shutdown_function(function () {
+    $err = error_get_last();
+    if ($err && in_array($err['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR], true)) {
+        if (ob_get_length()) {
+            ob_clean();
+        }
+        if (!headers_sent()) {
+            header('Content-Type: application/json; charset=utf-8');
+        }
+        http_response_code(500);
+        echo json_encode([
+            'success' => false,
+            'message' => 'Fatal server error.',
+            'error_type' => 'fatal_error',
+            'error_code' => $err['type'],
+            'sqlstate' => null,
+            'error_details' => $err['message'] . ' in ' . $err['file'] . ':' . $err['line']
+        ], JSON_UNESCAPED_UNICODE);
+    }
+});
+
 header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: GET, OPTIONS');
@@ -13,12 +36,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(200);
     exit;
 }
-
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
-require_once __DIR__ . '/database.php';
 
 date_default_timezone_set('Asia/Kolkata');
 
@@ -83,9 +100,33 @@ function resolveStatsPatient($connection, $phone, $email, $patientId) {
         return null;
     }
 
+    $prakurtiCols = [
+        'appetite',
+        'sleep_type',
+        'skin_type',
+        'hair_type',
+        'bowel_movement',
+        'stress_response',
+        'body_temperature',
+        'physical_activity'
+    ];
+    $extraSelect = '';
+    $colRes = @mysqli_query($connection, "SHOW COLUMNS FROM `patients`");
+    if ($colRes) {
+        $existingCols = [];
+        while ($cRow = mysqli_fetch_assoc($colRes)) {
+            $existingCols[$cRow['Field']] = true;
+        }
+        foreach ($prakurtiCols as $col) {
+            if (!empty($existingCols[$col])) {
+                $extraSelect .= ', `' . $col . '`';
+            }
+        }
+    }
+
     $sql = "SELECT id, patient_id, patient_profile, full_name, dob, age, height, weight, phone_number, gender, email,
                    blood_group, emergency_contact, address, package_name,
-                   total_appointments, status, created_at, updated_at
+                   total_appointments, status, created_at, updated_at{$extraSelect}
             FROM patients
             WHERE (phone_number <> '' AND (phone_number = ? OR phone_number = ? OR phone_number = ? OR phone_number = ?))
                OR (email <> '' AND email = ?)
@@ -218,6 +259,25 @@ function calculateStatsPackageProgress($patient, $package, $overrideStartDate = 
 }
 
 try {
+    set_error_handler(function ($severity, $message, $file, $line) {
+        if (!(error_reporting() & $severity)) {
+            return false;
+        }
+        throw new ErrorException($message, 0, $severity, $file, $line);
+    });
+
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
+
+    mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+
+    $dbFile = __DIR__ . '/database.php';
+    if (!is_file($dbFile)) {
+        throw new RuntimeException('Required database configuration file not found.');
+    }
+    require_once $dbFile;
+
     $sessionPhone = trim((string)($_SESSION['phone_number'] ?? $_SESSION['phone'] ?? ''));
     $sessionPatientId = trim((string)($_SESSION['patient_id'] ?? ''));
     $sessionEmail = trim((string)($_SESSION['email'] ?? ''));
@@ -293,11 +353,20 @@ try {
         'patient' => [
             'id' => $patientDbId,
             'patient_id' => $patient['patient_id'] ?? '',
+            'patient_profile' => $patient['patient_profile'] ?? '',
             'full_name' => $patient['full_name'] ?? '',
             'phone_number' => $patient['phone_number'] ?? '',
             'email' => $patient['email'] ?? '',
             'package_name' => $currentPackageName,
-            'status' => $patient['status'] ?? ''
+            'status' => $patient['status'] ?? '',
+            'appetite' => $patient['appetite'] ?? '',
+            'sleep_type' => $patient['sleep_type'] ?? '',
+            'skin_type' => $patient['skin_type'] ?? '',
+            'hair_type' => $patient['hair_type'] ?? '',
+            'bowel_movement' => $patient['bowel_movement'] ?? '',
+            'stress_response' => $patient['stress_response'] ?? '',
+            'body_temperature' => $patient['body_temperature'] ?? '',
+            'physical_activity' => $patient['physical_activity'] ?? ''
         ],
         'stats' => [
             'upcoming_consultations' => $upcomingCount,
@@ -307,8 +376,18 @@ try {
         'my_package' => $packageProgress
     ]);
 
-} catch (Throwable $e) {
-    sendStatsResponse(false, 'Error loading stats: ' . $e->getMessage(), [
+} catch (mysqli_sql_exception $e) {
+    if (ob_get_length()) {
+        ob_clean();
+    }
+    if (!headers_sent()) {
+        header('Content-Type: application/json; charset=utf-8');
+    }
+    sendStatsResponse(false, 'Database error loading stats.', [
+        'error_type' => 'mysqli_sql_exception',
+        'error_code' => $e->getCode(),
+        'sqlstate' => $e->getSqlState(),
+        'error_details' => $e->getMessage(),
         'patient' => null,
         'stats' => [
             'upcoming_consultations' => 0,
@@ -316,5 +395,25 @@ try {
             'unread_messages' => 0
         ],
         'my_package' => null
-    ], 200);
+    ], 500);
+} catch (Throwable $e) {
+    if (ob_get_length()) {
+        ob_clean();
+    }
+    if (!headers_sent()) {
+        header('Content-Type: application/json; charset=utf-8');
+    }
+    sendStatsResponse(false, 'Error loading stats: ' . $e->getMessage(), [
+        'error_type' => get_class($e),
+        'error_code' => $e->getCode(),
+        'sqlstate' => null,
+        'error_details' => $e->getMessage(),
+        'patient' => null,
+        'stats' => [
+            'upcoming_consultations' => 0,
+            'active_packages' => 0,
+            'unread_messages' => 0
+        ],
+        'my_package' => null
+    ], 500);
 }
